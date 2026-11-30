@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useI18n } from "../i18n";
 import { Actuals, CHART as c, CRITICAL, Forecast, fmt, fmtDay, panel } from "../lib";
 import TableView from "./TableView";
 
 type Row = { label: string; forecast: number; actual: number | null; pct: number; holidays: string[] };
 
-export default function ForecastChart({ forecast, actuals }: { forecast: Forecast; actuals: Actuals }) {
+export default function ForecastChart({ forecast, actuals, selected }: { forecast: Forecast; actuals: Actuals; selected: string }) {
+  const { t, tr, lang } = useI18n();
   const [compare, setCompare] = useState(false);
   const cap = forecast.daily_capacity;
   const actualByDate = new Map(actuals.daily.map((d) => [d.date, d.total_riders]));
@@ -16,7 +18,7 @@ export default function ForecastChart({ forecast, actuals }: { forecast: Forecas
     forecast: d.total_riders,
     actual: actualByDate.get(d.date) ?? null,
     pct: d.capacity_used_pct,
-    holidays: [...new Set(Object.values(d.holidays))],
+    holidays: [...new Set(Object.values(d.holidays))].map(tr),
   }));
   const peak = Math.max(cap, ...rows.flatMap((r) => [r.forecast, r.actual ?? 0]));
   const yMax = Math.ceil((peak * 1.1) / 2000) * 2000;
@@ -27,20 +29,20 @@ export default function ForecastChart({ forecast, actuals }: { forecast: Forecas
     <div className="mt-10">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div className="max-w-prose">
-          <h3 className="text-lg font-semibold">People per day through the week</h3>
-          <p className="mt-1 text-sm text-ink-2">The red dashed line is the daily limit of {fmt(cap)} people.</p>
+          <h3 className="text-lg font-semibold">{t.chartTitle}</h3>
+          <p className="mt-1 text-sm text-ink-2">{t.chartIntro(fmt(cap))}</p>
         </div>
         <label className="flex cursor-pointer items-center gap-2.5 rounded-xl glass px-3 py-2 text-sm transition-colors duration-150">
           <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} className="h-4 w-4 accent-accent" />
-          Compare with actuals
+          {t.compareActuals}
         </label>
       </div>
 
       <div className={`${panel} mt-5 p-5`}>
         {compare && (
-          <ul className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-2" aria-label="Legend">
-            <LegendLine color={c.forecast} label="Forecast" />
-            <LegendLine color={c.actual} label="What happened" />
+          <ul className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-2" aria-label={t.legend}>
+            <LegendLine color={c.forecast} label={t.forecastLine} />
+            <LegendLine color={c.actual} label={t.actualLine} />
           </ul>
         )}
         <div className="h-72">
@@ -50,12 +52,13 @@ export default function ForecastChart({ forecast, actuals }: { forecast: Forecas
               <XAxis dataKey="label" tickLine={false} axisLine={{ stroke: c.axis }} tick={{ fill: c.muted, fontSize: 12 }} dy={6} />
               <YAxis
                 domain={[0, yMax]}
-                tickFormatter={(v: number) => (v === 0 ? "0" : `${v / 1000}k`)}
+                tickFormatter={(v: number) => (v === 0 ? "0" : lang === "ja" ? fmt(v) : `${v / 1000}k`)}
                 tickLine={false}
                 axisLine={false}
                 tick={{ fill: c.muted, fontSize: 12 }}
-                width={40}
+                width={lang === "ja" ? 52 : 40}
               />
+              <ReferenceLine x={fmtDay(selected)} stroke={c.forecast} strokeOpacity={0.12} strokeWidth={28} />
               <ReferenceLine y={cap} stroke={CRITICAL} strokeWidth={1.5} strokeDasharray="6 4" />
               <Tooltip
                 cursor={{ stroke: c.axis }}
@@ -65,10 +68,10 @@ export default function ForecastChart({ forecast, actuals }: { forecast: Forecas
                   return (
                     <div className="rounded-xl glass px-4 py-3 text-sm shadow-md tabular-nums">
                       <p className="font-semibold">{r.label}</p>
-                      <p className="mt-1">About {fmt(r.forecast)} people expected</p>
-                      {compare && r.actual !== null && <p>{fmt(r.actual)} actually came</p>}
-                      <p className="text-ink-2">{Math.round(r.pct)}% of the daily limit</p>
-                      {r.holidays.length > 0 && <p className="mt-1 max-w-56 text-ink-2">{r.holidays.join(", ")}</p>}
+                      <p className="mt-1">{t.tipExpected(fmt(r.forecast))}</p>
+                      {compare && r.actual !== null && <p>{t.tipActual(fmt(r.actual))}</p>}
+                      <p className="text-ink-2">{t.tipShare(Math.round(r.pct))}</p>
+                      {r.holidays.length > 0 && <p className="mt-1 max-w-56 text-ink-2">{r.holidays.join(lang === "ja" ? "、" : ", ")}</p>}
                     </div>
                   );
                 }}
@@ -97,20 +100,19 @@ export default function ForecastChart({ forecast, actuals }: { forecast: Forecas
       </div>
 
       {compare && compared.length > 0 && (
-        <p className="mt-3 max-w-prose text-sm text-ink-2">
-          This week the forecast was within {(avgMiss * 100).toFixed(1)}% of what actually happened, on average. The real
-          counts are shown only to check the forecast; it was made without them.
-        </p>
+        <p className="mt-3 max-w-prose text-sm text-ink-2">{t.accuracy((avgMiss * 100).toFixed(1))}</p>
       )}
       <TableView
-        caption={`People per day at ${forecast.location_name}`}
-        head={compare ? ["Day", "Forecast", "Actual", "Share of limit", "Holidays"] : ["Day", "Forecast", "Share of limit", "Holidays"]}
+        caption={t.chartCaption(tr(forecast.location_name))}
+        head={compare
+          ? [t.chartHead.day, t.chartHead.forecast, t.chartHead.actual, t.chartHead.share, t.chartHead.holidays]
+          : [t.chartHead.day, t.chartHead.forecast, t.chartHead.share, t.chartHead.holidays]}
         rows={rows.map((r) => [
           r.label,
           fmt(r.forecast),
           ...(compare ? [r.actual === null ? "-" : fmt(r.actual)] : []),
           `${Math.round(r.pct)}%`,
-          r.holidays.join(", ") || "-",
+          r.holidays.join(lang === "ja" ? "、" : ", ") || "-",
         ])}
       />
     </div>

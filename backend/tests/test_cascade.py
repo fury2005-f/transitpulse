@@ -1,6 +1,6 @@
 # ALL DATA IS SYNTHETIC — this is a method demonstration.
 from cascade import SEGMENTS, cascade_for_day, cascade_week
-from database import TODAY
+from database import RAINY_DAY, TODAY
 
 
 def test_week_covers_horizon_and_every_segment():
@@ -12,10 +12,18 @@ def test_week_covers_horizon_and_every_segment():
             assert 0 <= s["volume"] <= day["transport_total"]
 
 
-def test_tourist_mix_converts_more_than_commuters():
-    # every foreign nationality converts to the park at a higher rate than domestic commuters
-    park = SEGMENTS["theme_park"]["rate_by_nat"]
-    assert all(rate > park["IN"] for nat, rate in park.items() if nat != "IN")
+def test_inbound_travellers_stay_overnight_more_than_day_trippers():
+    hotel = SEGMENTS["hotel"]["rate_by_nat"]
+    assert all(rate > hotel["JP"] for nat, rate in hotel.items() if nat != "JP")
+
+
+def test_rainy_day_cuts_ropeway_and_park_and_lifts_hotels():
+    rainy = cascade_for_day(RAINY_DAY)
+    assert rainy["rainy_low_visibility"]
+    seg = {s["id"]: s for s in rainy["segments"]}
+    assert seg["ropeway"]["weather_factor"] < seg["theme_park"]["weather_factor"] < 1 < seg["hotel"]["weather_factor"]
+    dry = [d for d in cascade_week() if not d["rainy_low_visibility"]]
+    assert len(dry) == 6  # exactly one rainy day in the scenario week
 
 
 def test_volume_scales_with_transport():

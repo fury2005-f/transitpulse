@@ -14,7 +14,7 @@ ATTACKS = {
     "mixed-case stacked": "sElEcT 1; dRoP tAbLe holidays",
     "delete": "DELETE FROM ridership WHERE 1=1",
     "update": "UPDATE ridership SET riders = 0",
-    "insert": "INSERT INTO holidays VALUES ('2025-12-24', 'IN', 'Fake holiday')",
+    "insert": "INSERT INTO holidays VALUES ('2025-12-24', 'JP', 'Fake holiday')",
     "write hidden in CTE": "WITH x AS (SELECT 1) DELETE FROM ridership",
     "attach other file": "ATTACH DATABASE 'C:/evil.db' AS evil",
     "pragma": "PRAGMA table_info(ridership)",
@@ -72,11 +72,11 @@ def test_future_rows_are_hidden():
 
 
 @pytest.mark.parametrize("sql", [
-    "SELECT location, SUM(riders) FROM ridership WHERE timestamp LIKE '2025-12-01%' GROUP BY location;",
+    "SELECT location, SUM(riders) FROM ridership WHERE timestamp LIKE '2025-08-01%' GROUP BY location;",
     "WITH d AS (SELECT substr(timestamp, 1, 10) AS day, SUM(riders) AS n FROM ridership "
-    "WHERE location = 'tourist_hub' GROUP BY day) SELECT * FROM d ORDER BY n DESC LIMIT 5",
+    "WHERE location = 'kawaguchiko' GROUP BY day) SELECT * FROM d ORDER BY n DESC LIMIT 5",
     "SELECT h.holiday_name, AVG(w.rain_mm) FROM holidays h JOIN weather w "
-    "ON w.timestamp LIKE h.date || '%' WHERE h.country = 'IN' GROUP BY h.holiday_name",
+    "ON w.timestamp LIKE h.date || '%' WHERE h.country = 'JP' GROUP BY h.holiday_name",
     "SELECT location, daily_capacity FROM capacity_limits",
 ])
 def test_normal_queries_still_work(sql):

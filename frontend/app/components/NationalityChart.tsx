@@ -2,19 +2,21 @@
 
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { CHART as c, Forecast, MIX_KEYS, MIX_LABELS, MixKey, fmtDay, foldMix, panel } from "../lib";
+import { useI18n } from "../i18n";
+import { CHART as c, Forecast, MIX_KEYS, MixKey, fmtDay, foldMix, mixLabel, panel } from "../lib";
 import TableView from "./TableView";
 
 type Row = { label: string; holidays: string[] } & Partial<Record<MixKey, number>>;
 
 export default function NationalityChart({ forecast }: { forecast: Forecast }) {
+  const { t, tr, lang } = useI18n();
   const [international, setInternational] = useState(false);
-  const keys = international ? MIX_KEYS.filter((k) => k !== "IN") : [...MIX_KEYS];
+  const keys = international ? MIX_KEYS.filter((k) => k !== "JP") : [...MIX_KEYS];
 
   const rows: Row[] = forecast.daily.map((d) => {
     const mix = foldMix(d.nationality_mix_pct);
     const total = keys.reduce((s, k) => s + mix[k], 0);
-    const row: Row = { label: fmtDay(d.date), holidays: [...new Set(Object.values(d.holidays))] };
+    const row: Row = { label: fmtDay(d.date), holidays: [...new Set(Object.values(d.holidays))].map(tr) };
     for (const k of keys) row[k] = (mix[k] / total) * 100;
     return row;
   });
@@ -24,11 +26,11 @@ export default function NationalityChart({ forecast }: { forecast: Forecast }) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="max-w-prose text-sm text-ink-2">
           {international
-            ? "International visitors only, so the smaller groups are easier to compare."
-            : "Every visitor, by home country. Holidays abroad change the mix."}
+            ? t.mixInbound
+            : t.mixEveryone}
         </p>
-        <div role="group" aria-label="Visitors shown" className="inline-flex rounded-xl glass p-0.5 text-sm">
-          {([["Everyone", false], ["International only", true]] as const).map(([label, value]) => (
+        <div role="group" aria-label={t.shown} className="inline-flex rounded-xl glass p-0.5 text-sm">
+          {([[t.everyone, false], [t.inboundOnly, true]] as const).map(([label, value]) => (
             <button
               key={label}
               type="button"
@@ -44,11 +46,11 @@ export default function NationalityChart({ forecast }: { forecast: Forecast }) {
         </div>
       </div>
 
-      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-ink-2" aria-label="Legend">
+      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-ink-2" aria-label={t.legend}>
         {keys.map((k) => (
           <li key={k} className="flex items-center gap-2">
             <span aria-hidden className="block h-3 w-3 rounded-sm" style={{ background: c.mix[k] }} />
-            {MIX_LABELS[k]}
+            {mixLabel(k)}
           </li>
         ))}
       </ul>
@@ -75,12 +77,12 @@ export default function NationalityChart({ forecast }: { forecast: Forecast }) {
                 return (
                   <div className="rounded-xl glass px-3 py-2 text-sm shadow-md tabular-nums">
                     <p className="font-semibold">{r.label}</p>
-                    {r.holidays.length > 0 && <p className="max-w-56 text-ink-2">{r.holidays.join(", ")}</p>}
+                    {r.holidays.length > 0 && <p className="max-w-56 text-ink-2">{r.holidays.join(lang === "ja" ? "、" : ", ")}</p>}
                     <ul className="mt-1 space-y-0.5">
                       {[...keys].reverse().map((k) => (
                         <li key={k} className="flex items-center gap-2">
                           <span aria-hidden className="block h-2.5 w-2.5 rounded-sm" style={{ background: c.mix[k] }} />
-                          <span className="flex-1">{MIX_LABELS[k]}</span>
+                          <span className="flex-1">{mixLabel(k)}</span>
                           <span>{(r[k] ?? 0).toFixed(1)}%</span>
                         </li>
                       ))}
@@ -106,10 +108,10 @@ export default function NationalityChart({ forecast }: { forecast: Forecast }) {
         </ResponsiveContainer>
       </div>
 
-      <p className="mt-3 text-sm text-muted">Other covers Japan, China, France, South Korea and all remaining countries.</p>
+      <p className="mt-3 text-sm text-muted">{t.otherNote}</p>
       <TableView
-        caption={`Visitor mix by day at ${forecast.location_name}`}
-        head={["Day", ...keys.map((k) => MIX_LABELS[k])]}
+        caption={t.mixCaption(tr(forecast.location_name))}
+        head={[t.day, ...keys.map((k) => mixLabel(k))]}
         rows={rows.map((r) => [r.label, ...keys.map((k) => `${(r[k] ?? 0).toFixed(1)}%`)])}
       />
     </div>
