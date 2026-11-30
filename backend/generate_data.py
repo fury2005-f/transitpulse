@@ -1,7 +1,7 @@
 # ALL DATA IS SYNTHETIC — this is a method demonstration.
 """
-Generates synthetic hourly ridership for transport hubs in Bangalore, India,
-broken down by visitor nationality.
+Generates synthetic hourly ridership for the Fuji Kyuko corridor (Tokyo -> Mt. Fuji / Yamanashi /
+Shizuoka), broken down by visitor nationality.
 
 Outputs (backend/data/):
   ridership.csv             timestamp, location, nationality, riders
@@ -17,66 +17,60 @@ import os
 import random
 from datetime import date, datetime, timedelta
 
-import holidays
 import httpx
 import numpy as np
 
+from database import RAINY_DAY, TODAY, in_climbing_season
+
 START_DATE = date(2024, 1, 1)
 END_DATE = date(2025, 12, 31)
-LAT, LON = 12.97, 77.59  # Bangalore (Bengaluru), Karnataka
+LAT, LON = 35.50, 138.76  # Kawaguchiko, Yamanashi
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
-DOMESTIC = "IN"
+DOMESTIC = "JP"
 
-# nationality -> visitor profile. holiday_code is the ISO code the `holidays` package uses.
-# seasonal = 12 monthly weights (Jan..Dec), ~1.0 on average.
+INBOUND = "Alipay/WeChat Pay & contactless card readiness, Fujiyama Connect highway bus web booking guidance"
+
+# nationality -> visitor profile. seasonal = 12 monthly weights (Jan..Dec), ~1.0 on average.
 PROFILES = {
-    "IN": dict(name="India (domestic)", holiday_code="IN", base_share=70.0, holiday_multiplier=1.4,
-               seasonal=[1.0, 0.9, 0.9, 1.1, 1.2, 0.9, 0.8, 0.9, 1.0, 1.2, 1.2, 1.1],
-               services="UPI payments, metro card top-up, Kannada/Hindi signage"),
-    "US": dict(name="United States", holiday_code="US", base_share=7.0, holiday_multiplier=1.6,
-               seasonal=[1.2, 1.2, 1.1, 0.9, 0.8, 0.7, 0.8, 0.8, 0.9, 1.1, 1.2, 1.3],
-               services="English-speaking staff, card terminals, prepaid taxi info"),
-    "UK": dict(name="United Kingdom", holiday_code="GB", base_share=4.0, holiday_multiplier=1.6,
-               seasonal=[1.3, 1.3, 1.1, 0.9, 0.7, 0.7, 0.8, 0.8, 0.9, 1.1, 1.2, 1.2],
-               services="English-speaking staff, card terminals, heritage tour info"),
-    "AE": dict(name="UAE / Gulf", holiday_code="AE", base_share=3.0, holiday_multiplier=2.5,
-               seasonal=[0.8, 0.8, 0.9, 1.0, 1.0, 1.4, 1.5, 1.4, 1.0, 0.8, 0.7, 0.7],
-               services="Arabic signage, halal food info, family taxi bookings"),
-    "SG": dict(name="Singapore", holiday_code="SG", base_share=2.0, holiday_multiplier=1.8,
-               seasonal=[1.0, 1.1, 1.0, 1.0, 0.9, 1.1, 1.0, 0.9, 0.9, 1.0, 1.0, 1.2],
-               services="card/mobile payment, airport shuttle info, business district maps"),
-    "DE": dict(name="Germany", holiday_code="DE", base_share=2.0, holiday_multiplier=1.6,
-               seasonal=[1.2, 1.2, 1.1, 1.0, 0.8, 0.7, 0.8, 0.8, 0.9, 1.1, 1.2, 1.2],
-               services="card terminals, English signage, tech park shuttle info"),
-    "AU": dict(name="Australia", holiday_code="AU", base_share=2.0, holiday_multiplier=1.8,
-               seasonal=[1.3, 1.1, 0.9, 1.0, 0.9, 0.9, 1.0, 0.9, 0.9, 1.0, 1.0, 1.3],
-               services="English-speaking staff, card terminals, cricket match transport"),
-    "JP": dict(name="Japan", holiday_code="JP", base_share=2.0, holiday_multiplier=2.0,
-               seasonal=[1.1, 0.9, 1.0, 0.9, 1.3, 0.8, 0.8, 1.2, 0.9, 1.0, 1.0, 1.1],
-               services="Japanese signage, card terminals, business district maps"),
-    "CN": dict(name="China", holiday_code="CN", base_share=1.5, holiday_multiplier=2.5,
-               seasonal=[1.0, 1.4, 1.0, 1.0, 0.9, 0.8, 0.9, 0.9, 0.9, 1.4, 0.9, 0.9],
-               services="Mandarin signage, mobile payment, group bus capacity"),
-    "FR": dict(name="France", holiday_code="FR", base_share=1.0, holiday_multiplier=1.6,
-               seasonal=[1.2, 1.2, 1.1, 0.9, 0.8, 0.7, 1.0, 1.0, 0.8, 1.0, 1.1, 1.2],
-               services="card terminals, cultural tour info, multilingual maps"),
-    "KR": dict(name="South Korea", holiday_code="KR", base_share=1.0, holiday_multiplier=2.0,
-               seasonal=[1.1, 1.0, 0.9, 1.0, 1.0, 0.8, 0.9, 1.0, 1.3, 1.1, 1.0, 0.9],
-               services="Korean signage, card terminals, business district maps"),
-    "OTHER": dict(name="Other", holiday_code=None, base_share=4.5, holiday_multiplier=1.0,
-                  seasonal=[1.0] * 12, services="multilingual maps, English-speaking staff"),
+    "JP": dict(name="Japan (Domestic)", base_share=62.0, holiday_multiplier=1.25,
+               seasonal=[1.1, 0.9, 1.0, 1.0, 1.15, 0.9, 1.0, 1.1, 1.0, 1.05, 1.1, 0.95],
+               services="Extra Fujigoko loop bus departures, IC card (Suica/PASMO) gate flow support, "
+                        "Driver shift & fleet load balancing"),
+    "TW": dict(name="Taiwan", base_share=9.0, holiday_multiplier=2.2,
+               seasonal=[1.2, 1.3, 1.0, 1.0, 0.8, 0.9, 1.1, 1.1, 0.9, 1.0, 0.9, 1.0],
+               services=f"Multilingual staff (ZH) at Kawaguchiko & Otsuki, {INBOUND}"),
+    "KR": dict(name="South Korea", base_share=8.0, holiday_multiplier=1.8,
+               seasonal=[1.2, 1.1, 0.9, 1.0, 0.9, 0.9, 1.1, 1.1, 1.0, 1.0, 0.9, 1.0],
+               services=f"Multilingual staff (KO) at Kawaguchiko & Otsuki, {INBOUND}"),
+    "CN": dict(name="China", base_share=8.0, holiday_multiplier=2.5,
+               seasonal=[1.1, 1.4, 0.9, 1.0, 0.9, 0.8, 1.1, 1.1, 0.9, 1.2, 0.8, 0.8],
+               services=f"Multilingual staff (ZH) at Kawaguchiko & Otsuki, {INBOUND}"),
+    "US": dict(name="United States", base_share=5.0, holiday_multiplier=1.0,
+               seasonal=[0.9, 0.8, 1.2, 1.2, 1.0, 0.9, 1.0, 0.9, 0.9, 1.2, 1.1, 1.0],
+               services=f"Multilingual staff (EN) at Kawaguchiko & Otsuki, {INBOUND}"),
+    "EU": dict(name="Europe", base_share=4.0, holiday_multiplier=1.0,
+               seasonal=[0.7, 0.7, 1.0, 1.2, 1.0, 0.9, 1.2, 1.4, 1.1, 1.1, 0.9, 0.8],
+               services=f"Multilingual staff (EN) at Kawaguchiko & Otsuki, {INBOUND}"),
+    "OTHER": dict(name="Other", base_share=4.0, holiday_multiplier=1.0,
+                  seasonal=[1.0] * 12, services=f"Multilingual staff (EN) at Kawaguchiko & Otsuki, {INBOUND}"),
 }
+
+# Japanese and East Asian travel peaks. Lunar New Year dates are hardcoded for the data range.
+LUNAR_NEW_YEAR = [date(2024, 2, 10), date(2025, 1, 29)]
+JP_PEAKS = [("Golden Week", (4, 29), 7), ("Obon Holiday", (8, 13), 4), ("New Year (Shōgatsu)", (12, 29), 6)]
 
 # Per-location knobs.
-#   domestic_bias:     how much more Indian-heavy than the base mix (daily commuters)
-#   tourism_weight:    how strongly international holiday surges raise total volume
-#   domestic_holiday:  total-volume effect of an Indian public holiday
+#   domestic_bias:     how much more Japanese-heavy than the base mix
+#   tourism_weight:    how strongly inbound peaks and the climbing season raise total volume
+#   domestic_holiday:  total-volume effect of a Japanese holiday (Golden Week, Obon, Shōgatsu)
 LOCATIONS = {
-    "station_a":    dict(name="Central Station",base=900, weekend_factor=0.6,  domestic_bias=2.5, tourism_weight=0.2, domestic_holiday=0.7),
-    "station_b":    dict(name="Riverside",      base=550, weekend_factor=0.7,  domestic_bias=2.0, tourism_weight=0.3, domestic_holiday=0.75),
-    "tourist_hub":  dict(name="Old Town",     base=350, weekend_factor=1.8,  domestic_bias=0.5, tourism_weight=1.0, domestic_holiday=1.8),
-    "bus_terminal": dict(name="Gateway Terminal",base=500, weekend_factor=0.8,  domestic_bias=1.2, tourism_weight=0.5, domestic_holiday=1.3),
+    "shinjuku":    dict(name="Shinjuku Expressway Bus Terminal", base=470, weekend_factor=1.15, domestic_bias=0.9, tourism_weight=0.5, domestic_holiday=1.35),
+    "kawaguchiko": dict(name="Kawaguchiko Station",           base=440, weekend_factor=1.25, domestic_bias=0.8, tourism_weight=1.0, domestic_holiday=1.4),
+    "otsuki":      dict(name="Otsuki Station",                base=350, weekend_factor=1.2,  domestic_bias=1.0, tourism_weight=0.4, domestic_holiday=1.3),
+    "gotemba":     dict(name="Gotemba / Lake Yamanaka",       base=300, weekend_factor=1.4,  domestic_bias=0.9, tourism_weight=0.7, domestic_holiday=1.45),
 }
+# Fuji tourism seasonality: quiet late winter, Golden Week, summer climbing peak, autumn leaves.
+MONTH_FACTOR = [0.8, 0.8, 0.9, 1.0, 1.05, 0.9, 1.0, 1.15, 0.95, 1.05, 1.1, 0.9]
 
 
 def fetch_weather() -> dict[str, tuple[float, float]]:
@@ -85,7 +79,7 @@ def fetch_weather() -> dict[str, tuple[float, float]]:
         "https://archive-api.open-meteo.com/v1/archive"
         f"?latitude={LAT}&longitude={LON}"
         f"&start_date={START_DATE}&end_date={END_DATE}"
-        "&hourly=temperature_2m,rain&timezone=Asia%2FKolkata"
+        "&hourly=temperature_2m,rain&timezone=Asia%2FTokyo"
     )
     try:
         resp = httpx.get(url, timeout=30)
@@ -102,36 +96,45 @@ def fetch_weather() -> dict[str, tuple[float, float]]:
 
 
 def synthetic_weather(ts: datetime) -> tuple[float, float]:
-    """Fallback Bangalore climate: mild year-round, hottest in April, monsoon rain Jun-Oct."""
+    """Fallback Fuji Five Lakes climate: cold winters, mild summers, rainy season and typhoons Jun-Sep."""
     day = ts.timetuple().tm_yday
-    temp = 24 + 3 * math.sin((day - 15) / 365 * 2 * math.pi)
+    temp = 11 + 12 * math.sin((day - 124) / 365 * 2 * math.pi)
     temp += 5 * math.sin((ts.hour - 9) / 24 * 2 * math.pi) + random.gauss(0, 1.5)
-    rain_chance = 0.35 if 6 <= ts.month <= 10 else 0.05
+    rain_chance = 0.3 if 6 <= ts.month <= 9 else 0.12
     rain = max(0.0, random.gauss(1.5, 2.0)) if random.random() < rain_chance else 0.0
     return round(temp, 1), round(rain, 1)
 
 
+def scenario_weather(ts: datetime, temp: float, rain: float) -> tuple[float, float]:
+    """The forecast week is dry except one rainy, low-visibility day (the cascade's weather pivot)."""
+    if not TODAY <= ts.date() < TODAY + timedelta(days=7):
+        return temp, rain
+    if ts.date() == RAINY_DAY:
+        return round(min(temp, 21.0), 1), (8.0 if 7 <= ts.hour <= 19 else 2.0)
+    return temp, 0.0
+
+
 def hour_shape(hour: int) -> float:
-    """Double-peaked commute pattern: morning rush ~9, evening rush ~19, small midday bump."""
+    """Day-trip pattern: outbound/arrival peak ~9, return peak ~17, small midday bump."""
     morning = math.exp(-0.5 * ((hour - 9) / 1.5) ** 2)
-    evening = math.exp(-0.5 * ((hour - 19) / 2.0) ** 2)
+    evening = math.exp(-0.5 * ((hour - 17) / 2.0) ** 2)
     midday = 0.3 * math.exp(-0.5 * ((hour - 14) / 2.5) ** 2)
     return 0.1 + morning + evening + midday
 
 
 def load_holidays() -> tuple[dict[date, set[str]], list[tuple]]:
     """Returns ({date: {nationalities on holiday}}, rows for holidays.csv)."""
-    years = range(START_DATE.year, END_DATE.year + 1)
-    active: dict[date, set[str]] = {}
     rows = []
-    for nat, p in PROFILES.items():
-        if not p["holiday_code"]:
-            continue
-        cal = holidays.country_holidays(p["holiday_code"], years=years, language="en_US")
-        for d, name in sorted(cal.items()):
-            active.setdefault(d, set()).add(nat)
-            rows.append((d.isoformat(), nat, name))
-    return active, rows
+    for year in range(START_DATE.year - 1, END_DATE.year + 1):  # Shōgatsu spills into January
+        for name, (month, day), length in JP_PEAKS:
+            rows += [(date(year, month, day) + timedelta(days=i), DOMESTIC, name) for i in range(length)]
+    for lny in LUNAR_NEW_YEAR:
+        rows += [(lny + timedelta(days=i), nat, "Lunar New Year") for nat in ("TW", "KR", "CN") for i in range(-1, 5)]
+    rows = sorted(r for r in rows if START_DATE <= r[0] <= END_DATE)
+    active: dict[date, set[str]] = {}
+    for d, nat, _ in rows:
+        active.setdefault(d, set()).add(nat)
+    return active, [(d.isoformat(), nat, name) for d, nat, name in rows]
 
 
 def daily_mix(d: date, on_holiday: set[str], loc: dict) -> tuple[np.ndarray, float]:
@@ -169,22 +172,25 @@ def generate():
     while d <= END_DATE:
         on_holiday = holiday_map.get(d, set())
         is_weekend = d.weekday() >= 5
-        month_factor = 1.0 + 0.1 * math.sin((d.month - 1) / 12 * 2 * math.pi)
+        month_factor = MONTH_FACTOR[d.month - 1]
+        climbing = in_climbing_season(d)
         mixes = {lid: daily_mix(d, on_holiday, loc) for lid, loc in LOCATIONS.items()}
 
         for hour in range(24):
             ts = datetime(d.year, d.month, d.day, hour)
             iso = ts.strftime("%Y-%m-%dT%H:00")
-            temp, rain = weather_api.get(iso) or synthetic_weather(ts)
+            temp, rain = scenario_weather(ts, *(weather_api.get(iso) or synthetic_weather(ts)))
             weather_rows.append((iso, temp, rain))
 
-            # heavy monsoon rain keeps people home; extreme heat (>38C) dampens travel
+            # heavy rain hides Mt. Fuji and keeps day-trippers home; icy roads (< -5C) slow highway buses
             weather_factor = (0.7 if rain > 5 else 0.85 if rain > 0.5 else 1.0) * \
-                             (0.85 if temp > 38 else 1.0)
+                             (0.85 if temp < -5 else 1.0)
 
             for lid, loc in LOCATIONS.items():
                 mix, demand = mixes[lid]
                 total = loc["base"] * hour_shape(hour) * month_factor * demand * weather_factor
+                if climbing:
+                    total *= 1 + 0.15 * loc["tourism_weight"]
                 if is_weekend:
                     total *= loc["weekend_factor"]
                 if DOMESTIC in on_holiday:
@@ -214,16 +220,20 @@ def generate():
 
 
 def self_check():
-    """Gulf share at Old Town must jump on a UAE holiday in peak summer vs an ordinary day."""
-    hub = LOCATIONS["tourist_hub"]
-    ae = list(PROFILES).index("AE")
+    """Taiwan share at Kawaguchiko must jump at Lunar New Year; domestic share stays ~55-70% in Obon week."""
+    hub = LOCATIONS["kawaguchiko"]
+    tw, jp = list(PROFILES).index("TW"), list(PROFILES).index("JP")
     normal, _ = daily_mix(date(2024, 11, 12), set(), hub)
-    surge, demand = daily_mix(date(2024, 6, 16), {"AE"}, hub)
-    assert surge[ae] > 2 * normal[ae], (surge[ae], normal[ae])
+    surge, demand = daily_mix(date(2025, 1, 30), {"TW", "KR", "CN"}, hub)
+    assert surge[tw] > 1.7 * normal[tw], (surge[tw], normal[tw])
     assert demand > 1.0, demand
     assert abs(sum(p["base_share"] for p in PROFILES.values()) - 100) < 1e-9
-    print(f"Self-check OK: Old Town Gulf share {normal[ae]:.1%} (Nov) -> {surge[ae]:.1%} (Eid, June), "
-          f"volume x{demand:.2f}")
+    for lid, loc in LOCATIONS.items():
+        for d, hol in [(date(2025, 8, 12), set()), (date(2025, 8, 14), {"JP"})]:
+            share = daily_mix(d, hol, loc)[0][jp]
+            assert 0.55 <= share <= 0.72, (lid, d, share)
+    print(f"Self-check OK: Kawaguchiko Taiwan share {normal[tw]:.1%} (Nov) -> {surge[tw]:.1%} "
+          f"(Lunar New Year), volume x{demand:.2f}")
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
 import os
 import sqlite3
 from contextlib import closing
-from datetime import date
+from datetime import date, timedelta
 from functools import lru_cache
 
 import pandas as pd
@@ -13,14 +13,28 @@ DB_PATH = os.path.join(os.path.dirname(__file__), "ops.db")
 
 # Demo clock: the data is historical, so the app pretends "today" is this date.
 # Rows before it are history; from it onwards everything must be forecast.
-TODAY = date.fromisoformat(os.getenv("TRANSITPULSE_TODAY", "2025-12-22"))
+# Default: Monday of Obon week 2025, a peak domestic travel week inside the Mt. Fuji climbing season.
+TODAY = date.fromisoformat(os.getenv("TRANSITPULSE_TODAY", "2025-08-11"))
+# The scenario's one rainy, low Mt. Fuji visibility day in the forecast week (the Thursday).
+RAINY_DAY = TODAY + timedelta(days=(3 - TODAY.weekday()) % 7)
+RAINY_MM = 10  # daytime rain (08:00-18:59) at or above this hides the mountain and closes outdoor rides
 
 LOCATIONS = {
-    "station_a": "Central Station",
-    "station_b": "Riverside",
-    "tourist_hub": "Old Town",
-    "bus_terminal": "Gateway Terminal",
+    # corridor order: Tokyo gateway -> JR transfer -> Fuji Five Lakes hub -> Shizuoka-side branch
+    "shinjuku": "Shinjuku Expressway Bus Terminal",
+    "otsuki": "Otsuki Station",
+    "kawaguchiko": "Kawaguchiko Station",
+    "gotemba": "Gotemba / Lake Yamanaka",
 }
+
+
+def in_climbing_season(day: date) -> bool:
+    """Mt. Fuji trails are open 1 July (Yoshida trail) to 10 September."""
+    return (7, 1) <= (day.month, day.day) <= (9, 10)
+
+
+def season(day: date) -> str | None:
+    return "Mt. Fuji Climbing Season" if in_climbing_season(day) else None
 
 SCHEMA = """
 DROP TABLE IF EXISTS ridership;
@@ -64,7 +78,7 @@ CREATE TABLE capacity_limits (
     daily_capacity INTEGER NOT NULL CHECK (daily_capacity > 0)   -- max riders per day
 );
 INSERT INTO capacity_limits VALUES
-    ('station_a', 12000), ('station_b', 8000), ('tourist_hub', 15000), ('bus_terminal', 9000);
+    ('shinjuku', 12000), ('kawaguchiko', 15000), ('otsuki', 9000), ('gotemba', 8500);
 """
 
 
@@ -111,3 +125,11 @@ def actuals(location: str, start: date, end: date) -> pd.DataFrame:
         """,
         (location, start.isoformat(), end.isoformat()),
     )
+
+
+@lru_cache(maxsize=16)
+def daytime_rain(day: date) -> float:
+    """Rain (mm) between 08:00 and 18:59 on one day."""
+    df = read_sql("SELECT COALESCE(SUM(rain_mm), 0) AS mm FROM weather WHERE timestamp >= ? AND timestamp < ?",
+                  (f"{day.isoformat()}T08:00", f"{day.isoformat()}T19:00"))
+    return round(float(df["mm"].iloc[0]), 1)

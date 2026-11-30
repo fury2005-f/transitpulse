@@ -1,119 +1,85 @@
 # ALL DATA IS SYNTHETIC â€” this is a method demonstration.
-"""Cross-segment demand cascade: transport forecast â†’ downstream group businesses.
+"""Cross-segment demand cascade: transport forecast -> downstream Fuji Kyuko group businesses.
 
-Each downstream segment has a conversion rate from station ridership that varies by
-nationality mix (tour groups visit the park; commuters go to work) and a capacity.
+Visitors arriving at Kawaguchiko Station (by highway bus or the Fujikyuko Line) flow on to the loop
+bus, Fuji-Q Highland, the ropeway, hotels/sauna and retail. Shinjuku and Otsuki are en-route
+gateways for the same travellers, so they are not added again. Each business converts arrivals at a
+rate that depends on who is visiting (Tokyo day-trippers vs overnight inbound travellers) and on
+the weather: rain and low Mt. Fuji visibility push demand from outdoor rides and the ropeway to rain-friendly businesses.
 """
 
 from datetime import date, timedelta
-from functools import lru_cache
 
-from database import LOCATIONS, TODAY, capacity_limits
+from database import LOCATIONS, RAINY_MM, TODAY, capacity_limits, daytime_rain
 from forecast import HORIZON_DAYS, forecast_hours
 from nationality import expected_mix
 
-# Downstream segments derived from transport ridership.
-# rate_by_nat: what fraction of riders from each nationality flows into this segment.
-# A domestic commuter rarely visits the park; a Chinese tour group almost always does.
+ARRIVAL_HUB = "kawaguchiko"
+
+INBOUND = ("TW", "KR", "CN", "US", "EU", "OTHER")
+
+
+def _rates(domestic: float, inbound: float, **overrides: float) -> dict[str, float]:
+    return {"JP": domestic, **{nat: inbound for nat in INBOUND}, **overrides}
+
+
+# rate_by_nat: share of each nationality's arrivals that use the business (blended ~ the % in the name
+# comment at a typical ~60% domestic mix). rain_factor: multiplier on a rainy, low-visibility day.
 SEGMENTS = {
-    "loop_bus": {
-        "name": "Loop Bus",
-        "capacity": 9000,
-        "unit": "riders",
-        "rate_by_nat": {
-            "IN": 0.15, "US": 0.55, "UK": 0.55, "AE": 0.50, "SG": 0.45,
-            "DE": 0.50, "AU": 0.55, "JP": 0.60, "CN": 0.65, "FR": 0.55,
-            "KR": 0.60, "OTHER": 0.40,
-        },
-        "default_rate": 0.30,
+    "loop_bus": {  # ~85%
+        "name": "Fujigoko Loop Bus", "capacity": 9000, "unit": "riders",
+        "rate_by_nat": _rates(0.82, 0.90), "rain_factor": 1.0,
     },
-    "theme_park": {
-        "name": "Theme Park",
-        "capacity": 4500,
-        "unit": "entries",
-        "rate_by_nat": {
-            "IN": 0.05, "US": 0.30, "UK": 0.25, "AE": 0.35, "SG": 0.30,
-            "DE": 0.25, "AU": 0.30, "JP": 0.40, "CN": 0.45, "FR": 0.25,
-            "KR": 0.40, "OTHER": 0.20,
-        },
-        "default_rate": 0.15,
+    "theme_park": {  # ~45%; outdoor rides stop in rain, so the park falls overall (its all-weather rides take staff and guests)
+        "name": "Fuji-Q Highland (San-X Paradise & Q-STAGE)", "capacity": 4500, "unit": "entries",
+        "rate_by_nat": _rates(0.50, 0.37, TW=0.42, KR=0.40), "rain_factor": 0.8,
     },
-    "ropeway": {
-        "name": "Ropeway",
-        "capacity": 2600,
-        "unit": "riders",
-        "rate_by_nat": {
-            "IN": 0.03, "US": 0.20, "UK": 0.20, "AE": 0.15, "SG": 0.18,
-            "DE": 0.20, "AU": 0.22, "JP": 0.25, "CN": 0.30, "FR": 0.20,
-            "KR": 0.25, "OTHER": 0.12,
-        },
-        "default_rate": 0.08,
+    "ropeway": {  # ~30%; nobody rides up to see a mountain hidden in cloud
+        "name": "Mt. Fuji Panoramic Ropeway", "capacity": 2600, "unit": "riders",
+        "rate_by_nat": _rates(0.25, 0.38, CN=0.42), "rain_factor": 0.3,
     },
-    "hotel": {
-        "name": "Hotel",
-        "capacity": 1300,
-        "unit": "check-ins",
-        "rate_by_nat": {
-            "IN": 0.01, "US": 0.12, "UK": 0.12, "AE": 0.15, "SG": 0.10,
-            "DE": 0.12, "AU": 0.14, "JP": 0.08, "CN": 0.10, "FR": 0.12,
-            "KR": 0.08, "OTHER": 0.06,
-        },
-        "default_rate": 0.03,
+    "hotel": {  # ~13%; inbound travellers stay overnight, day-trippers mostly don't
+        "name": "Hotels & SADEN Sauna (Hotel Mt. Fuji Vignette Collection)", "capacity": 1300, "unit": "guests",
+        "rate_by_nat": _rates(0.08, 0.20, US=0.22, EU=0.22), "rain_factor": 1.6,
     },
-    "retail": {
-        "name": "Retail & F&B",
-        "capacity": 7000,
-        "unit": "transactions",
-        "rate_by_nat": {
-            "IN": 0.10, "US": 0.40, "UK": 0.35, "AE": 0.50, "SG": 0.40,
-            "DE": 0.35, "AU": 0.40, "JP": 0.45, "CN": 0.55, "FR": 0.35,
-            "KR": 0.45, "OTHER": 0.25,
-        },
-        "default_rate": 0.20,
+    "retail": {  # ~70%
+        "name": "Station & Shimoyoshida Retail / F&B", "capacity": 7000, "unit": "transactions",
+        "rate_by_nat": _rates(0.66, 0.77), "rain_factor": 1.35,
     },
 }
 
 
 def cascade_for_day(day: date) -> dict:
-    """Compute the downstream cascade for one day, summing across all transport locations."""
-    total_riders = 0
-    weighted_mix: dict[str, float] = {}
-
-    for loc in LOCATIONS:
-        hours = forecast_hours(loc, day)
-        loc_total = float(hours["forecast"].sum())
-        total_riders += loc_total
-        mix = expected_mix(loc, day)
-        for nat, share in mix.items():
-            weighted_mix[nat] = weighted_mix.get(nat, 0.0) + share * loc_total
-
-    # normalise to get the blended nationality mix across all stations
-    if total_riders > 0:
-        blended = {nat: count / total_riders for nat, count in weighted_mix.items()}
-    else:
-        blended = weighted_mix
+    """Downstream cascade for one day, driven by arrivals at Kawaguchiko Station."""
+    arrivals = float(forecast_hours(ARRIVAL_HUB, day)["forecast"].sum())
+    mix = expected_mix(ARRIVAL_HUB, day)
+    rain = daytime_rain(day)
+    rainy = rain >= RAINY_MM
 
     segments = []
     for seg_id, seg in SEGMENTS.items():
         # weighted conversion: sum of (nationality share * that nationality's conversion rate)
-        rate = sum(blended.get(nat, 0) * seg["rate_by_nat"].get(nat, seg["default_rate"])
-                   for nat in blended)
-        volume = int(round(total_riders * rate))
-        cap_pct = round(volume / seg["capacity"] * 100, 1)
+        rate = sum(share * seg["rate_by_nat"][nat] for nat, share in mix.items())
+        weather = seg["rain_factor"] if rainy else 1.0
+        volume = int(round(arrivals * rate * weather))
         segments.append({
             "id": seg_id,
             "name": seg["name"],
             "volume": volume,
             "unit": seg["unit"],
             "capacity": seg["capacity"],
-            "capacity_pct": cap_pct,
+            "capacity_pct": round(volume / seg["capacity"] * 100, 1),
+            "weather_factor": weather,
         })
 
     return {
         "date": day.isoformat(),
         "weekday": day.strftime("%A"),
-        "transport_total": int(round(total_riders)),
-        "transport_capacity": sum(capacity_limits().values()),
+        "arrival_hub": LOCATIONS[ARRIVAL_HUB],
+        "transport_total": int(round(arrivals)),
+        "transport_capacity": capacity_limits()[ARRIVAL_HUB],
+        "daytime_rain_mm": rain,
+        "rainy_low_visibility": rainy,
         "segments": segments,
     }
 

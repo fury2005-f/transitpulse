@@ -1,10 +1,14 @@
+"use client";
+
+import { useI18n } from "../i18n";
 import { disclosure } from "../lib";
 
 // Every chart has a table twin, so no value is readable only by color or hover.
 export default function TableView({ caption, head, rows }: { caption: string; head: string[]; rows: (string | number)[][] }) {
+  const { t } = useI18n();
   return (
     <details className="mt-4 text-sm">
-      <summary className={disclosure}>Show the numbers as a table</summary>
+      <summary className={disclosure}>{t.showTable}</summary>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-max text-left tabular-nums">
           <caption className="sr-only">{caption}</caption>

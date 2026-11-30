@@ -1,201 +1,213 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { OctagonAlert, Users } from "lucide-react";
-import { Forecast, Status, Surge, capacityStatus, disclosure, fmt, fmtDay, fmtLongDate, mostCommon, panel } from "../lib";
+import { ChevronRight, CloudRain, OctagonAlert, Users } from "lucide-react";
+import { useI18n } from "../i18n";
+import {
+  ARRIVAL_HUB, Cascade, DayLoad, Forecast, STATUS_TONE, Surge, byActionNeeded, capacityStatus, dayLoads, disclosure,
+  fmt, fmtDay, fmtDayLong, focusDay, listJoin, mostCommon, panel, problemCount, segmentShort,
+} from "../lib";
 import CapacityTable from "./CapacityTable";
+import LimitBar from "./LimitBar";
 
-const STATUS_BAR: Record<Status, string> = {
-  over: "bg-critical",
-  busy: "bg-busy",
-  normal: "bg-accent",
-  quiet: "bg-accent opacity-60",
-};
-
-const TONE: Record<Status, string> = {
-  over: "bg-critical-wash text-critical",
-  busy: "bg-busy-wash text-busy",
-  normal: "bg-sunken text-ink-2",
-  quiet: "bg-sunken text-ink-2",
-};
-
-const GROUP: Record<string, string> = {
-  Domestic: "local", Western: "Western", "East Asian": "East Asian",
-  "Southeast Asian": "Southeast Asian", Gulf: "Gulf", Other: "international",
-};
-
-const noYear = (iso: string) => fmtLongDate(iso).replace(/ \d{4}$/, "");
 const about = (n: number) => fmt(Math.round(n / 100) * 100);
-const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+type I18n = ReturnType<typeof useI18n>;
 
-function times(lo: number, hi: number) {
-  const [a, b] = [Math.round(lo), Math.round(hi)];
-  if (a === b) return a === 2 ? "about twice" : `about ${a} times`;
-  return `${a} to ${b} times`;
+// "Gotemba / Lake Yamanaka and 5 group businesses over their limit"
+function overPhrase(d: DayLoad, { t, tr }: I18n) {
+  const parts = [
+    ...d.hubsOver.map((h) => tr(h.name)),
+    ...(d.bizOver.length ? [t.groupBusinesses(d.bizOver.length)] : []),
+  ];
+  return t.overLimit(listJoin(parts), d.hubsOver.length + d.bizOver.length > 1);
 }
 
-function places(locations: string[]) {
-  if (locations.length === 4) return "every location";
-  if (locations.length === 1) return locations[0];
-  return `${locations.slice(0, -1).join(", ")} and ${locations[locations.length - 1]}`;
-}
-
-type Item = { key: string; date: string; icon: "over" | "surge"; headline: string; detail: string };
-
-export default function SituationHero({ forecasts, surges, surgesError }: {
+export default function SituationHero({ forecasts, cascade, surges, surgesError, aside, onPickDay }: {
   forecasts: Forecast[];
+  cascade: Cascade | null;
   surges?: Surge[];
   surgesError: string | null;
+  aside: React.ReactNode;
+  onPickDay: (date: string) => void; // opens that day in Group Impact and the forecast explorer
 }) {
+  const i18n = useI18n();
+  const { t, tr } = i18n;
   const today = forecasts[0].today;
   const todayTotal = forecasts.reduce((sum, f) => sum + f.daily[0].total_riders, 0);
+  const season = forecasts[0].daily[0].season;
+  const lastDay = forecasts[0].daily[forecasts[0].daily.length - 1].date;
 
-  const items: Item[] = [
-    ...forecasts.flatMap((f) =>
-      f.daily
-        .filter((d) => d.capacity_used_pct >= 100)
-        .map((d) => ({
-          key: `${f.location}-${d.date}`,
-          date: d.date,
-          icon: "over" as const,
-          headline: `${f.location_name} will be over its limit on ${noYear(d.date)}`,
-          detail: `About ${about(d.total_riders)} people are expected. The daily limit is ${fmt(f.daily_capacity)}.`,
-        })),
-    ),
-    ...[...(surges ?? [])]
-      .sort((a, b) => b.extra_riders - a.extra_riders)
-      .slice(0, 3)
-      .map((s) => ({
-        key: `${s.date}-${s.region}`,
-        date: s.date,
-        icon: "surge" as const,
-        headline: capitalise(
-          `${times(s.ratio_min, s.ratio_max)} as many ${GROUP[s.region] ?? s.region} visitors as usual on ${s.holiday.split(", ")[0]}, ${fmtDay(s.date)}`,
-        ),
-        detail: `At ${places(s.locations)}. Prepare: ${s.services}.`,
-      })),
-  ].sort((a, b) => a.date.localeCompare(b.date));
+  const loads = cascade ? dayLoads(forecasts, cascade) : null;
+  const focus = loads ? focusDay(loads) : null;
+  const ranked = loads ? loads.filter((d) => problemCount(d) > 0 || d.rainy).sort(byActionNeeded) : [];
+  const planChange = loads?.find((d) => d.rainy);
+  const topSurges = surges
+    ? [...surges].sort((a, b) => b.extra_riders - a.extra_riders).slice(0, 3).sort((a, b) => a.date.localeCompare(b.date))
+    : [];
 
   return (
-    <section id="today" className="scroll-mt-14 py-14 sm:py-20" aria-labelledby="today-heading">
-      <div className="reveal">
-        <p className="text-sm font-medium text-accent">Operations overview</p>
-        <h1 id="today-heading" className="mt-2 text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-          {noYear(today)}
-        </h1>
-        <p className="mt-3 text-lg text-ink-2">
-          About <span className="font-semibold text-ink">{about(todayTotal)}</span> people expected today across all four locations.
+    <section id="today" className="scroll-mt-28 py-10 lg:scroll-mt-16 sm:py-12" aria-labelledby="today-heading">
+      <h1 id="today-heading" className="max-w-4xl text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+        {!focus ? fmtDayLong(today) : problemCount(focus) > 0 ? t.peak(fmtDayLong(focus.date)) : t.nothingOver}
+      </h1>
+      {focus && problemCount(focus) > 0 && (
+        <p className="mt-3 max-w-3xl text-lg text-ink">
+          {t.peakSubline(overPhrase(focus, i18n), focus.bizOver.length > 0 ? listJoin(focus.bizOver.map((b) => segmentShort(b.id))) : null)}
+          {planChange && planChange.date !== focus.date && t.planChange(fmtDayLong(planChange.date))}
         </p>
-      </div>
+      )}
+      <p className="mt-2 text-ink-2">
+        {t.todayLine(
+          fmtDayLong(today),
+          <span className="font-semibold text-ink">{about(todayTotal)}</span>,
+          fmtDayLong(lastDay),
+          season ? tr(season) : null,
+        )}
+      </p>
 
-      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {forecasts.map((f, i) => (
-          <LocationCard key={f.location} forecast={f} index={i} />
+      <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {forecasts.map((f) => (
+          <LocationCard
+            key={f.location}
+            forecast={f}
+            businessesOver={f.location === ARRIVAL_HUB && cascade ? cascade.days[0].segments.filter((s) => s.capacity_pct >= 100).length : undefined}
+            businessTotal={cascade?.days[0].segments.length}
+          />
         ))}
       </div>
 
-      {items.length > 0 ? (
-        <div className="reveal mt-12" style={{ "--d": "400ms" } as React.CSSProperties}>
-          <h2 className="text-lg font-semibold">Needs attention this week</h2>
-          <ul className="mt-4 space-y-3">
-            {items.map((item) => (
-              <li key={item.key} className={`flex gap-4 rounded-xl glass p-4 transition-colors duration-150 ${item.icon === "over" ? "hover:border-critical/30" : "hover:border-accent/30"}`}>
-                <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${item.icon === "over" ? "bg-critical-wash" : "bg-sunken"}`}>
-                  {item.icon === "over" ? (
-                    <OctagonAlert size={16} className="text-critical" aria-label="Over limit" />
-                  ) : (
-                    <Users size={16} className="text-accent" aria-label="Visitor surge" />
-                  )}
-                </span>
-                <div>
-                  <p className="text-sm font-semibold">{item.headline}</p>
-                  <p className="mt-0.5 text-sm text-ink-2">{item.detail}</p>
-                </div>
-              </li>
-            ))}
-            {!surges && (
-              <li className="rounded-xl glass p-4 text-sm text-ink-2">
-                {surgesError ? `Visitor surges could not be checked: ${surgesError}` : "Checking for visitor surges…"}
-              </li>
-            )}
-          </ul>
-          <details className="mt-5">
-            <summary className={disclosure}>See every busy day at each location</summary>
+      <div className="mt-10 grid items-start gap-10 lg:grid-cols-2 lg:gap-12">
+        <div id="attention" className="scroll-mt-28 lg:scroll-mt-16">
+          <h2 className="text-xl font-semibold">{t.attentionTitle}</h2>
+          <p className="mt-1 text-sm text-ink-2">{t.attentionIntro}</p>
+
+          {!loads ? (
+            <p className="mt-4 text-sm text-ink-2">{t.checkingBiz}</p>
+          ) : ranked.length === 0 ? (
+            <p className="mt-4 text-ink-2">{t.noneOver}</p>
+          ) : (
+            <ol className="mt-4 space-y-3">
+              {ranked.map((d) => (
+                <DayItem key={d.date} day={d} cascade={cascade!} peak={d.date === focus?.date} onPick={onPickDay} />
+              ))}
+            </ol>
+          )}
+
+          <h3 className="mt-8 text-base font-semibold">{t.surgesTitle}</h3>
+          {!surges ? (
+            <p className="mt-2 text-sm text-ink-2">{surgesError ? t.surgesFailed(surgesError) : t.surgesChecking}</p>
+          ) : surges.length === 0 ? (
+            <p className="mt-2 text-sm text-ink-2">{t.surgesNone}</p>
+          ) : (
+            <ul className="mt-3 space-y-3">
+              {topSurges.map((s) => {
+                // name an action list once; later items with the same list point back to the first
+                const first = topSurges.find((x) => x.services === s.services)!;
+                const places = s.locations.length === 4 ? t.everyHub : listJoin(s.locations.map(tr));
+                return (
+                  <li key={`${s.date}-${s.region}`} className="flex gap-3 text-sm">
+                    <Users size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+                    <div>
+                      <p className="font-semibold">
+                        {t.surgeHeadline(
+                          t.surgeTimes(s.ratio_min, s.ratio_max),
+                          t.surgeRegion[s.region] ?? s.region,
+                          fmtDay(s.date),
+                          tr(s.holiday.split(", ")[0]),
+                        )}
+                      </p>
+                      <p className="mt-0.5 text-ink-2">
+                        {t.surgeAt(places)} {first === s ? t.prepare(tr(s.services)) : t.samePrep(fmtDay(first.date))}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <details className="mt-6">
+            <summary className={disclosure}>{t.seeBusyDays}</summary>
             <CapacityTable forecasts={forecasts} />
           </details>
         </div>
-      ) : surges ? (
-        <p className="reveal mt-10 text-ink-2" style={{ "--d": "400ms" } as React.CSSProperties}>
-          Nothing needs attention this week.
-        </p>
-      ) : !surgesError ? (
-        <p className="reveal mt-10 text-sm text-ink-2" style={{ "--d": "400ms" } as React.CSSProperties}>
-          Checking for visitor surges{"…"}
-        </p>
-      ) : null}
+
+        {aside}
+      </div>
     </section>
   );
 }
 
-function LocationCard({ forecast, index }: { forecast: Forecast; index: number }) {
+function DayItem({ day, cascade, peak, onPick }: { day: DayLoad; cascade: Cascade; peak: boolean; onPick: (date: string) => void }) {
+  const i18n = useI18n();
+  const { t, tr } = i18n;
+  const c = cascade.days.find((x) => x.date === day.date)!;
+  const ropeway = c.segments.find((s) => s.id === "ropeway");
+  const biz = [...day.bizOver].sort((a, b) => b.pct - a.pct).map((b) => `${segmentShort(b.id)} ${Math.round(b.pct)}%`);
+  const hubs = day.hubsOver.map((h) => t.hubOverDetail(tr(h.name), Math.round(h.pct)));
+  const over = problemCount(day) > 0;
+
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onPick(day.date)}
+        className={`group flex w-full gap-3 rounded-xl border p-4 text-left outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-page ${
+          day.rainy ? "border-weather/40 bg-weather-wash/60 hover:border-weather"
+            : peak ? "border-critical/40 bg-critical-wash/50 hover:border-critical" : "border-line bg-surface hover:border-ink-2"
+        }`}
+      >
+        <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${day.rainy ? "bg-weather-wash" : "bg-critical-wash"}`}>
+          {day.rainy
+            ? <CloudRain size={15} className="text-weather" aria-label={t.iconRain} />
+            : <OctagonAlert size={15} className="text-critical" aria-label={t.iconOver} />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">
+            {fmtDay(day.date)}: {day.rainy ? t.rainHeadline : overPhrase(day, i18n)}
+            {peak && <span className="ml-2 rounded-full bg-critical px-2 py-0.5 text-xs font-semibold text-accent-ink">{t.peakTag}</span>}
+          </p>
+          <p className="mt-0.5 text-sm tabular-nums text-ink-2">
+            {day.rainy
+              ? t.rainDetail(day.rainMm, Math.round(ropeway?.capacity_pct ?? 0), over ? listJoin([...hubs, ...biz]) : null)
+              : `${listJoin([...hubs, ...biz])}${i18n.lang === "ja" ? "。" : "."}`}
+          </p>
+        </div>
+        <span className="flex shrink-0 items-center gap-1 self-center text-xs font-medium text-accent">
+          <span className="hidden sm:inline">{t.open}</span>
+          <ChevronRight size={16} aria-hidden className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function LocationCard({ forecast, businessesOver, businessTotal }: { forecast: Forecast; businessesOver?: number; businessTotal?: number }) {
+  const { t, tr } = useI18n();
   const day = forecast.daily[0];
   const s = capacityStatus(day.capacity_used_pct);
   const holiday = mostCommon(Object.values(day.holidays));
 
   return (
-    <div
-      className={`reveal-scale hover-lift ${panel} flex flex-col p-5`}
-      style={{ "--d": `${index * 100 + 100}ms` } as React.CSSProperties}
-    >
-      <p className="text-sm font-medium text-ink-2">{forecast.location_name}</p>
-      <p className="mt-3 text-3xl font-bold tabular-nums tracking-tight sm:text-4xl">
-        <CountUp target={day.total_riders} />
-      </p>
-      <p className="mt-0.5 text-xs text-muted">people expected</p>
-      <CapBar pct={day.capacity_used_pct} status={s.status} />
-      <div className="mt-4 flex items-center justify-between gap-2">
-        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${TONE[s.status]}`}>
-          {s.label}
+    <div className={`${panel} flex flex-col self-start p-4 sm:p-5`}>
+      <p className="text-sm font-semibold text-ink">{tr(forecast.location_name)}</p>
+      <p className="mt-3 text-2xl font-bold tabular-nums tracking-tight sm:text-3xl">{fmt(day.total_riders)}</p>
+      <p className="mt-0.5 text-xs text-muted">{t.peopleToday(fmt(forecast.daily_capacity))}</p>
+      <LimitBar pct={day.capacity_used_pct} status={s.status} label={tr(forecast.location_name)} className="mt-4" />
+      <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+        <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_TONE[s.status]}`}>
+          {businessesOver !== undefined ? t.hubStatus(s.label) : s.label}
         </span>
-        {holiday && <span className="truncate text-xs text-ink-2">{holiday}</span>}
+        {businessesOver !== undefined && (
+          // Kawaguchiko feeds the group businesses, so its card shows both layers, never just "Normal".
+          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
+            businessesOver > 0 ? STATUS_TONE.over : STATUS_TONE.normal
+          }`}>
+            {businessesOver > 0 && <OctagonAlert size={12} aria-hidden />}
+            {businessesOver > 0 ? t.bizOver(businessesOver, businessTotal ?? 0) : t.bizWithin}
+          </span>
+        )}
+        {holiday && <span className="text-xs text-ink-2">{tr(holiday)}</span>}
       </div>
-    </div>
-  );
-}
-
-function CountUp({ target }: { target: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el.textContent = fmt(target);
-      return;
-    }
-    let frame: number;
-    let start: number;
-    const step = (ts: number) => {
-      if (!start) start = ts;
-      const p = Math.min((ts - start) / 800, 1);
-      el.textContent = fmt(Math.round(p * p * (3 - 2 * p) * target));
-      if (p < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [target]);
-  return <span ref={ref}>0</span>;
-}
-
-function CapBar({ pct, status }: { pct: number; status: Status }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
-
-  return (
-    <div className="mt-4 h-2 overflow-hidden rounded-full bg-sunken" role="meter" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Capacity">
-      <div
-        className={`h-full rounded-full transition-[width] duration-1000 ease-out motion-reduce:transition-none ${STATUS_BAR[status]}`}
-        style={{ width: mounted ? `${Math.min(pct, 100)}%` : "0%" }}
-      />
     </div>
   );
 }

@@ -1,62 +1,98 @@
-import { Sparkles } from "lucide-react";
-import { Briefing, CHART as c, MIX_KEYS, MIX_LABELS, fmt, foldMix } from "../lib";
+"use client";
+
+import { Check } from "lucide-react";
+import { useI18n } from "../i18n";
+import { Briefing, CHART as c, MIX_KEYS, disclosure, foldMix, mixLabel, panel } from "../lib";
 
 export default function BriefingSection({ briefing, error }: { briefing: Briefing | null; error: string | null }) {
+  const { t } = useI18n();
   return (
-    <section id="briefing" className="section-divide scroll-mt-14 py-14" aria-labelledby="briefing-title">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 id="briefing-title" className="text-2xl font-bold tracking-tight sm:text-3xl">Morning briefing</h2>
-        {briefing?.source === "gemini" && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
-            <Sparkles size={12} aria-hidden />
-            AI-generated
-          </span>
-        )}
-      </div>
-      <p className="mt-2 max-w-prose text-ink-2">
-        {briefing?.source === "gemini"
-          ? "Written each morning by Gemini from the forecast. Every number in it is checked against the data."
-          : "A summary of the week, written each morning from the forecast."}
-      </p>
+    <section id="briefing" className="scroll-mt-28 lg:scroll-mt-16" aria-labelledby="briefing-title">
+      <h2 id="briefing-title" className="text-xl font-semibold">{t.briefingTitle}</h2>
+      <p className="mt-1 text-sm text-ink-2">{t.briefingIntro}</p>
 
       {error ? (
-        <p className="mt-6 text-ink-2">The briefing could not be loaded: {error}</p>
+        <p className="mt-6 text-ink-2">{t.briefingFailed(error)}</p>
       ) : !briefing ? (
-        <div className="mt-6 space-y-3" aria-label="Loading briefing">
-          {[80, 65, 72].map((w) => (
+        <div className="mt-6 space-y-3" role="status">
+          <span className="sr-only">{t.loadingBriefing}</span>
+          {[80, 65, 72, 58, 70].map((w) => (
             <div key={w} className="h-4 animate-pulse rounded bg-sunken motion-reduce:animate-none" style={{ width: `${w}%` }} />
           ))}
         </div>
       ) : (
         <>
-          <TodayMix mix={briefing.facts.today_mix_pct} total={briefing.facts.today_total_riders} />
-          <div className="mt-8 max-w-prose space-y-3 rounded-xl glass p-6 leading-relaxed sm:p-8">{renderText(briefing.text)}</div>
+          <Prepare hubs={briefing.facts.prepare} />
+          <details className="mt-5">
+            <summary className={disclosure}>
+              {t.detail}{briefing.source === "gemini" ? t.detailByGemini : ""}
+            </summary>
+            <TodayMix mix={briefing.facts.today_mix_pct} />
+            <div className={`${panel} mt-4 space-y-3 p-6 font-serif text-base leading-relaxed`}>{renderText(briefing.text)}</div>
+          </details>
         </>
       )}
     </section>
   );
 }
 
-function TodayMix({ mix, total }: { mix: Record<string, number>; total: number }) {
-  const folded = foldMix(mix, true);
-  const top = MIX_KEYS.filter((k) => folded[k] >= 1).sort((a, b) => folded[b] - folded[a]).slice(0, 5);
+// "Wed 13, Fri 15: domestic surge ..." / "8月13日（水）: ..." -> the day part is bold so the checklist scans by day.
+function splitDay(action: string): [string, string] | null {
+  const i = action.indexOf(": ");
+  const head = i > 0 ? action.slice(0, i) : "";
+  return head && head.length <= 40 && /\d/.test(head) ? [head, action.slice(i + 2)] : null;
+}
+
+function Prepare({ hubs }: { hubs: { hub: string; actions: string[] }[] }) {
+  const { t, tr } = useI18n();
   return (
-    <div className="mt-8 max-w-2xl">
-      <p className="text-sm font-medium text-ink-2">About {fmt(Math.round(total / 100) * 100)} people expected today</p>
+    <div className={`${panel} mt-5 p-5`}>
+      <h3 className="text-base font-semibold">{t.prepareTitle}</h3>
+      <ul className="mt-3 divide-y divide-line">
+        {hubs.map(({ hub, actions }) => (
+          <li key={hub} className="py-3 first:pt-0 last:pb-0">
+            <p className="text-sm font-semibold">{tr(hub)}</p>
+            <ul className="mt-1.5 space-y-1.5 text-sm text-ink-2">
+              {actions.map((a) => {
+                const m = splitDay(a);
+                return (
+                  <li key={a} className="flex gap-2">
+                    <Check size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+                    <span>
+                      {m ? <><span className="font-semibold text-ink">{m[0]}:</span> {m[1]}</> : a}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function TodayMix({ mix }: { mix: Record<string, number> }) {
+  const { t } = useI18n();
+  const folded = foldMix(mix, true);
+  const shown = MIX_KEYS.filter((k) => folded[k] >= 0.5).sort((a, b) => folded[b] - folded[a]);
+  return (
+    <div className="mt-5">
+      <p className="text-sm font-medium text-ink-2">{t.mixToday}</p>
       <div
-        className="mt-3 flex h-3.5 gap-0.5 overflow-hidden rounded-full"
+        className="mt-2 flex h-3 gap-0.5 overflow-hidden rounded-full"
         role="img"
-        aria-label={top.map((k) => `${MIX_LABELS[k]} ${folded[k].toFixed(1)}%`).join(", ")}
+        aria-label={shown.map((k) => `${mixLabel(k)} ${folded[k].toFixed(1)}%`).join(", ")}
       >
-        {MIX_KEYS.map((k) => (
-          <span key={k} className="transition-all duration-500" style={{ width: `${folded[k]}%`, background: c.mix[k] }} />
+        {shown.map((k) => (
+          <span key={k} style={{ width: `${folded[k]}%`, background: c.mix[k] }} />
         ))}
       </div>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-ink-2">
-        {top.map((k) => (
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-ink-2">
+        {shown.map((k) => (
           <li key={k} className="flex items-center gap-2">
             <span aria-hidden className="block h-2.5 w-2.5 rounded-sm" style={{ background: c.mix[k] }} />
-            {MIX_LABELS[k]} {folded[k].toFixed(1)}%
+            {mixLabel(k)} {folded[k].toFixed(1)}%
           </li>
         ))}
       </ul>
@@ -78,7 +114,7 @@ export function renderText(text: string) {
   };
   for (const raw of text.split("\n")) {
     const line = raw.trim();
-    if (!line || /^(transitpulse )?morning (operations )?briefing/i.test(line.replace(/\*\*/g, ""))) continue;
+    if (!line || /^(transitpulse )?(morning (operations )?briefing|朝のブリーフィング)/i.test(line.replace(/\*\*/g, ""))) continue;
     const clean = line.replace(/\*\*/g, "").replace(/^#+\s*/, "");
     const bullet = clean.match(/^(?:[-*•]|\d+\.)\s+(.*)$/);
     if (bullet) {
@@ -86,9 +122,13 @@ export function renderText(text: string) {
       continue;
     }
     flush();
-    const heading = /^#/.test(line) || /^\*\*[^*]+\*\*:?$/.test(line) || (clean.length < 40 && !/[.!?]$/.test(clean));
+    // the simulated-data note is already in the footer
+    if (/^(note:\s*)?this is a simulated/i.test(clean)) continue;
+    const heading = /^#/.test(line) || /^\*\*[^*]+\*\*:?$/.test(line) || (clean.length < 40 && !/[.!?。！？）)]$/.test(clean));
     blocks.push(
-      heading ? <h3 key={blocks.length} className="pt-2 font-semibold">{clean.replace(/:$/, "")}</h3> : <p key={blocks.length}>{clean}</p>,
+      heading
+        ? <h3 key={blocks.length} className="pt-2 font-sans text-sm font-semibold uppercase tracking-wide text-ink-2">{clean.replace(/:$/, "")}</h3>
+        : <p key={blocks.length}>{clean}</p>,
     );
   }
   flush();

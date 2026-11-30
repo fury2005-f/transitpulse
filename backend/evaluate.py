@@ -8,7 +8,7 @@ import baseline
 import forecast
 from features import build_features
 
-TEST_START = "2025-10-01"  # Oct-Dec 2025: includes Golden Week, Dussehra, Diwali, Christmas
+TEST_START = "2025-04-01"  # Apr-Dec 2025: includes Golden Week, Obon and the climbing season
 
 
 def mape(actual: pd.Series, predicted) -> float:

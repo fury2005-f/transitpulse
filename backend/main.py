@@ -13,13 +13,13 @@ from google.genai import errors as genai_errors
 from pydantic import BaseModel, Field
 
 from agent import briefing, loop
-from database import LOCATIONS, TODAY, actuals, capacity_limits
+from database import LOCATIONS, TODAY, actuals, capacity_limits, season
 from forecast import HORIZON_DAYS, forecast_hours
 from nationality import expected_mix, holidays_by_date, to_pct
 
-Location = Literal["station_a", "station_b", "tourist_hub", "bus_terminal"]
+Location = Literal["shinjuku", "kawaguchiko", "otsuki", "gotemba"]
 
-app = FastAPI(title="TransitPulse API", description="All data is synthetic — this is a method demonstration.")
+app = FastAPI(title="TransitPulse API", description="Simulated operational dataset modeled on public Fuji Kyuko corridor structure — prototype demonstration.")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:3000").split(","),
@@ -49,6 +49,7 @@ def forecast(location: Location, days: int = Query(HORIZON_DAYS, ge=1, le=HORIZO
             "capacity_used_pct": round(total / capacity * 100, 1),
             "nationality_mix_pct": to_pct(expected_mix(location, d)),
             "holidays": holidays_by_date().get(d, {}),
+            "season": season(d),
         })
     return {
         "location": location,
@@ -81,6 +82,7 @@ def get_actuals(location: Location, start: date, end: date):
 
 
 @app.get("/api/cascade")
+@app.get("/api/group-impact")
 def get_cascade():
     """How the week's transport forecast flows into the group's other businesses."""
     from cascade import cascade_week
@@ -89,12 +91,13 @@ def get_cascade():
 
 class ChatRequest(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
+    lang: Literal["en", "ja"] = "en"  # the dashboard's language; the answer is written in it
 
 
 @app.post("/api/chat")
 def chat(req: ChatRequest):
     try:
-        return loop.ask(req.question)
+        return loop.ask(req.question, req.lang)
     except RuntimeError as e:
         raise HTTPException(503, str(e))
     except genai_errors.ServerError:
@@ -112,8 +115,8 @@ def chat(req: ChatRequest):
 
 
 @app.get("/api/briefing")
-def get_briefing():
-    return briefing.get_briefing()
+def get_briefing(lang: Literal["en", "ja"] = "en"):
+    return briefing.get_briefing(lang)
 
 
 EXPLORABLE_TABLES = {

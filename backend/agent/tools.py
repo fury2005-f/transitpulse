@@ -5,7 +5,7 @@ as the tool description, so the docstrings are written for the model."""
 import datetime as dt
 
 from agent.guardrails import run_safe_query
-from database import LOCATIONS, TODAY, actuals, capacity_limits
+from database import LOCATIONS, RAINY_MM, TODAY, actuals, capacity_limits, daytime_rain, season
 from forecast import HORIZON_DAYS, forecast_hours
 from nationality import SURGE_MIN_EXTRA, SURGE_RATIO, expected_mix, holidays_by_date, surges, to_pct
 
@@ -13,7 +13,7 @@ LAST_FORECAST_DAY = TODAY + dt.timedelta(days=HORIZON_DAYS - 1)
 
 
 def _location(location: str) -> str:
-    key = location.strip().lower().replace(" ", "_")
+    key = location.strip().lower().split(" ")[0]  # "Kawaguchiko Station" -> "kawaguchiko"
     if key not in LOCATIONS:
         raise ValueError(f"Unknown location '{location}'. Use one of: {', '.join(LOCATIONS)}.")
     return key
@@ -29,10 +29,10 @@ def _day(value: str) -> dt.date:
 def get_forecast(location: str, date: str) -> dict:
     """Forecast riders for one location on one day: daily total, how much of the daily capacity it
     uses, peak hour, hourly riders, comparison with the same day last week, the expected nationality
-    mix and any public holidays.
+    mix, any travel-peak holidays, the season and the weather (rain hides Mt. Fuji and stops outdoor rides).
 
     Args:
-        location: station_a, station_b, tourist_hub or bus_terminal.
+        location: shinjuku, kawaguchiko, otsuki or gotemba.
         date: YYYY-MM-DD, from today up to 6 days ahead.
     """
     loc, day = _location(location), _day(date)
@@ -58,6 +58,9 @@ def get_forecast(location: str, date: str) -> dict:
             k: int(round(v * total)) for k, v in mix.sort_values(ascending=False).items()
         },
         "holidays_today": holidays_by_date().get(day, {}),
+        "season": season(day),
+        "daytime_rain_mm": daytime_rain(day),
+        "weather": "rain, low Mt. Fuji visibility" if daytime_rain(day) >= RAINY_MM else "dry",
     }
 
 
@@ -66,7 +69,7 @@ def get_actuals(location: str, start: str, end: str) -> dict:
     before today): daily totals, each day's peak hour, and the nationality mix over the period.
 
     Args:
-        location: station_a, station_b, tourist_hub or bus_terminal.
+        location: shinjuku, kawaguchiko, otsuki or gotemba.
         start: first day, YYYY-MM-DD.
         end: last day, YYYY-MM-DD, must be before today.
     """
@@ -115,8 +118,8 @@ def run_sql(query: str) -> dict:
       capacity_limits(location TEXT, daily_capacity INTEGER)   max riders per day
     timestamp is text like '2025-11-30T18:00': filter whole days or months with
     timestamp LIKE '2025-11-%' or substr(timestamp, 1, 10), not timestamp <= '2025-11-30'.
-    Locations: station_a, station_b, tourist_hub, bus_terminal.
-    Nationality / country codes: IN, US, UK, AE, SG, DE, AU, JP, CN, FR, KR, OTHER.
+    Locations: shinjuku, kawaguchiko, otsuki, gotemba.
+    Nationality / country codes: JP (domestic), TW, KR, CN, US, EU (Europe), OTHER.
 
     Args:
         query: a single SELECT statement (WITH ... SELECT allowed). No comments, no semicolons inside.

@@ -8,9 +8,9 @@ import { renderText } from "./BriefingSection";
 type Message = { id: number; question: string; reply?: ChatReply; error?: string };
 
 const SUGGESTIONS = [
-  "What should we prepare for Christmas Day?",
+  "What should we prepare for Obon on Friday?",
   "Which location needs extra staff on Friday?",
-  "Which day last month was busiest at Old Town?",
+  "Which day last month was busiest at Kawaguchiko Station?",
 ];
 
 export default function ChatPanel() {
@@ -100,7 +100,7 @@ export default function ChatPanel() {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             maxLength={1000}
-            placeholder="For example: how busy will Riverside be on Friday?"
+            placeholder="For example: how busy will Otsuki Station be on Friday?"
             className="h-12 w-full rounded-xl glass pl-4 pr-12 outline-none placeholder:text-muted transition-shadow duration-200 focus-visible:!border-accent focus-visible:ring-2 focus-visible:ring-accent/20 focus-visible:shadow-md"
           />
           <button
