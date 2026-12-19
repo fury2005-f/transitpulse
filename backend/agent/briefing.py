@@ -26,7 +26,8 @@ daily stand-up. Write plain, natural English for people, not a data dump.
 
 Format (under 200 words, no title line):
 - One short opening paragraph: what today looks like and which day this week needs the most attention.
-- A heading "Fleet", then one or two sentences on peak vans against the fleet size and any day short of vans.
+- A heading "Fleet", then one or two sentences: the peak in fleet_week_summary (vans, day and hour) against
+  the fleet size, then a sentence saying the fleet is short of vans on each day in days_short_of_vans.
 - A heading "What stands out", then 2 or 3 bullets, each one sentence about one location and day,
   saying how it compares with the same day last week and why (for example a holiday).
 - A heading "What to prepare", then at most 4 bullets, one per day, merging visitor groups on the
@@ -107,6 +108,9 @@ def build_facts() -> dict:
     total = sum(riders.values())
     names = profiles()["name"]
 
+    week = fleet_week()
+    busiest = max(week, key=lambda d: d["peak_vans"])
+
     grouped = group_surges(get_nationality_surge(TODAY.isoformat(), HORIZON_DAYS)["surges"])
 
     return {
@@ -122,10 +126,14 @@ def build_facts() -> dict:
         "surges": [{k: v for k, v in g.items() if k != "recommendation"} for g in grouped],
         "recommendations": [g["recommendation"] for g in grouped],
         "fleet_size": FLEET_SIZE,
+        "fleet_week_summary": {
+            "peak_vans": busiest["peak_vans"], "peak_weekday": busiest["weekday"], "peak_hour": busiest["peak_hour"],
+            "days_short_of_vans": [d["weekday"] for d in week if d["short_hours"]],
+        },
         "fleet": [
             {"date": d["date"], "weekday": d["weekday"], "peak_vans": d["peak_vans"], "peak_hour": d["peak_hour"],
              "hours_short_of_vans": len(d["short_hours"])}
-            for d in fleet_week()
+            for d in week
         ],
     }
 
