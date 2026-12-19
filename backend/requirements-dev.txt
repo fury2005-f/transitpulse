@@ -1,0 +1,8 @@
+# Local server, tests, data generation and model training.
+# The API also needs lightgbm from here if TRANSITPULSE_TODAY is changed, because forecasts.csv is then stale.
+-r requirements.txt
+uvicorn==0.34.0
+pytest==8.3.4
+lightgbm==4.5.0
+scikit-learn==1.6.0
+holidays==0.109

@@ -8,7 +8,7 @@ from typing import Literal
 import httpx
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from google.genai import errors as genai_errors
 from pydantic import BaseModel, Field
 
@@ -22,7 +22,7 @@ Location = Literal["t1_domestic", "t2_international", "cbd_pickup", "techpark_pi
 app = FastAPI(title="TransitPulse API", description="All data is synthetic — this is a method demonstration.")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:3000").split(","),
+    allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:3000,https://transitpulse-ops.vercel.app").split(","),
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
@@ -31,6 +31,16 @@ app.add_middleware(
 @app.exception_handler(ValueError)
 async def bad_request(_: Request, exc: ValueError):
     return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse("/docs")
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
 
 
 @app.get("/api/forecast")

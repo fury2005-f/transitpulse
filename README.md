@@ -21,6 +21,7 @@ How many vans and drivers do we need each hour this week, and when will we run s
 ## Run locally
 
 ```
+cd backend   && .venv\Scripts\python -m pip install -r requirements-dev.txt
 cd backend   && .venv\Scripts\python -m uvicorn main:app --port 8000
 cd frontend  && npm run dev        # http://localhost:3001
 cd backend   && .venv\Scripts\python -m pytest

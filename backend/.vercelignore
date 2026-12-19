@@ -1,0 +1,13 @@
+# Not read by the deployed API. ops.db and forecasts.csv are, so they stay.
+data/
+tests/
+logs/
+.venv/
+.pytest_cache/
+pytest.ini
+requirements-dev.txt
+model.txt
+generate_data.py
+load_db.py
+evaluate.py
+baseline.py
