@@ -17,9 +17,11 @@ module.exports = {
         "busy-wash": "var(--busy-wash)",
         critical: "var(--critical)",
         "critical-wash": "var(--critical-wash)",
-        route: "#e0a526",
+        sign: "var(--sign)",
+        route: "#ffc21a",
       },
       fontFamily: {
+        display: ["var(--font-display)", "system-ui", "sans-serif"],
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
         serif: ["var(--font-serif)", "Georgia", "serif"],
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],

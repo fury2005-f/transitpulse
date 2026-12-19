@@ -2,22 +2,20 @@
 
 import { useEffect, useState } from "react";
 import BriefingSection from "./components/BriefingSection";
-import { MessageSquare, Database } from "lucide-react";
+import DispatchBoard from "./components/DispatchBoard";
 import Footer from "./components/Footer";
 import ForecastChart from "./components/ForecastChart";
-import FleetPlan from "./components/FleetPlan";
 import LocationPicker from "./components/LocationPicker";
-import SituationHero from "./components/SituationHero";
 import TopBar from "./components/TopBar";
-import WeekStrip from "./components/WeekStrip";
 import WhoIsComing from "./components/WhoIsComing";
-import { Actuals, Briefing, Forecast, LOCATIONS, LocationId, addDays, getJSON } from "./lib";
+import { Actuals, Briefing, Fleet, Forecast, LOCATIONS, LocationId, addDays, getJSON } from "./lib";
 
 type ByLocation<T> = Record<LocationId, T>;
 
 export default function Page() {
   const [location, setLocation] = useState<LocationId>("t2_international");
-  const [day, setDay] = useState<string | null>(null);
+  const [day, setDay] = useState(0);
+  const [fleet, setFleet] = useState<Fleet | null>(null);
   const [forecasts, setForecasts] = useState<ByLocation<Forecast> | null>(null);
   const [actuals, setActuals] = useState<ByLocation<Actuals> | null>(null);
   const [dataError, setDataError] = useState<string | null>(null);
@@ -36,11 +34,19 @@ export default function Page() {
       setActuals(Object.fromEntries(as.map((a) => [a.location, a])) as ByLocation<Actuals>);
     })().catch((e: Error) => setDataError(e.message));
 
+    getJSON<Fleet>("/api/fleet")
+      .then((f) => {
+        setFleet(f);
+        const peaks = f.days.map((d) => d.peak_vans);
+        setDay(peaks.indexOf(Math.max(...peaks))); // open on the hardest day
+      })
+      .catch((e: Error) => setDataError(e.message));
+
     getJSON<Briefing>("/api/briefing").then(setBriefing).catch((e: Error) => setBriefingError(e.message));
   }, []);
 
   const forecast = forecasts?.[location];
-  const selectedDay = day ?? forecast?.today;
+  const selectedDay = fleet?.days[day]?.date;
 
   return (
     <div className="min-h-screen">
@@ -48,39 +54,19 @@ export default function Page() {
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         {dataError ? (
           <ApiProblem message={dataError} />
-        ) : !forecasts || !actuals || !forecast || !selectedDay ? (
+        ) : !fleet || !forecasts || !actuals || !forecast || !selectedDay ? (
           <div className="py-16" aria-label="Loading this week's forecast">
             <div className="h-12 w-3/4 animate-pulse rounded bg-sunken motion-reduce:animate-none" />
             <div className="mt-4 h-5 w-1/2 animate-pulse rounded bg-sunken motion-reduce:animate-none" />
           </div>
         ) : (
           <>
-            <SituationHero forecasts={Object.values(forecasts)} surges={briefing?.facts.surges} surgesError={briefingError} />
+            <DispatchBoard data={fleet} day={day} onDay={setDay} />
             <BriefingSection briefing={briefing} error={briefingError} />
-            <FleetPlan />
 
-            <div className="section-divide scroll-mt-14 py-14 flex flex-wrap gap-4">
-              <a
-                href="/chat"
-                className="hover-lift glass flex items-center gap-3 rounded-xl px-6 py-4 font-semibold outline-none transition-all duration-200 hover:!border-accent focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <MessageSquare size={20} className="text-accent" />
-                Ask the AI
-              </a>
-              <a
-                href="/data"
-                className="hover-lift glass flex items-center gap-3 rounded-xl px-6 py-4 font-semibold outline-none transition-all duration-200 hover:!border-accent focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <Database size={20} className="text-accent" />
-                Explore the data
-              </a>
-            </div>
-
-            <section id="forecast" className="section-divide scroll-mt-14 py-14" aria-labelledby="forecast-title">
-              <h2 id="forecast-title" className="text-2xl font-bold tracking-tight sm:text-3xl">Explore the forecast</h2>
-              <p className="mt-2 max-w-prose text-ink-2">Pick a pickup point and a day to see how busy it will be and who is coming.</p>
+            <section id="forecast" className="section-divide scroll-mt-14 py-12" aria-labelledby="forecast-title">
+              <h2 id="forecast-title" className="font-display text-3xl font-bold">By pickup point</h2>
               <LocationPicker location={location} onSelect={setLocation} />
-              <WeekStrip forecast={forecast} selected={selectedDay} onSelect={setDay} />
               <WhoIsComing forecast={forecast} day={selectedDay} />
               <ForecastChart forecast={forecast} actuals={actuals[location]} />
             </section>

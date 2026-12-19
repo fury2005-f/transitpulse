@@ -4,19 +4,20 @@
 
 :root {
   color-scheme: light;
-  --page: #f4f1ea;
-  --surface: #fbf9f4;
-  --sunken: #ebe6da;
-  --ink: #1f2a2e;
-  --ink-2: #4f5a5e;
-  --muted: #6c7578;
-  --line: #ddd6c8;
-  --accent: #1d4a57;
+  --page: #eef1f4;
+  --surface: #ffffff;
+  --sunken: #e2e7ed;
+  --ink: #14213d;
+  --ink-2: #44506a;
+  --muted: #5f6b80;
+  --line: #d0d7e0;
+  --accent: #14213d;
   --accent-ink: #ffffff;
+  --sign: #ffc21a;
   --busy: #8a5300;
-  --busy-wash: #f5e7c8;
-  --critical: #b3362e;
-  --critical-wash: #f6e1dc;
+  --busy-wash: #fdf0cc;
+  --critical: #c8321e;
+  --critical-wash: #fbe3df;
 }
 
 body {
@@ -24,75 +25,15 @@ body {
   color: var(--ink);
 }
 
-/* ---- Apple-style scroll-triggered reveals ---- */
-@keyframes rise {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes rise-scale {
-  from { opacity: 0; transform: translateY(16px) scale(0.97); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes draw-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
+.route-line { transform-origin: left center; }
 
-.reveal {
-  animation: rise 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: var(--d, 0ms);
-}
-.reveal-scale {
-  animation: rise-scale 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: var(--d, 0ms);
-}
-.route-line { transform-origin: left center; animation: draw-x 1000ms cubic-bezier(0.16, 1, 0.3, 1) 150ms both; }
-
-@media (prefers-reduced-motion: reduce) {
-  .reveal, .reveal-scale, .route-line { animation: none; }
-}
-
-/* ---- Framer-style micro-interactions ---- */
-.hover-lift {
-  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 300ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.hover-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px -8px rgba(0,0,0,0.08);
-}
-@media (prefers-reduced-motion: reduce) {
-  .hover-lift:hover { transform: none; box-shadow: none; }
-}
-
-/* ---- Apple glassmorphism ---- */
 .glass {
-  background: rgba(251, 249, 244, 0.55);
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  border: 1px solid rgba(221, 214, 200, 0.5);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.04), inset 0 1px 0 rgba(255,255,255,0.6);
-}
-.glass:hover {
-  background: rgba(251, 249, 244, 0.7);
-  border-color: rgba(221, 214, 200, 0.7);
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 
 /* ---- Linear-style clean details ---- */
 details > summary { list-style: none; }
 details > summary::-webkit-details-marker { display: none; }
 
-/* ---- Stripe-style section dividers ---- */
-.section-divide {
-  position: relative;
-}
-.section-divide::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(100%, 64rem);
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--line) 20%, var(--line) 80%, transparent);
-}
+.section-divide { border-top: 1px solid var(--line); }

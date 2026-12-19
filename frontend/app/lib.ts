@@ -132,7 +132,7 @@ export function capacityStatus(pct: number): { status: Status; label: string } {
 // Chart colors (mix palette validated with dataviz validate_palette.js on #fbf9f4).
 export const CHART = {
   mix: { IN: "#2a78d6", US: "#eb6834", UK: "#1baf7a", AE: "#eda100", SG: "#e87ba4", DE: "#008300", AU: "#6250d6", rest: "#a9b0b4" },
-  forecast: "#1d4a57", actual: "#8a8f8c", grid: "#e6e0d3", axis: "#cfc7b6", muted: "#6c7578", surface: "#fbf9f4",
+  forecast: "#14213d", actual: "#7b879c", grid: "#e2e7ed", axis: "#c3ccd8", muted: "#5f6b80", surface: "#ffffff",
 };
 export const CRITICAL = "#d03b3b";
 

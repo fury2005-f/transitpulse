@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react";
-import { Briefing, CHART as c, MIX_KEYS, MIX_LABELS, fmt, foldMix } from "../lib";
+import { Briefing } from "../lib";
 
 export default function BriefingSection({ briefing, error }: { briefing: Briefing | null; error: string | null }) {
   return (
@@ -29,38 +29,10 @@ export default function BriefingSection({ briefing, error }: { briefing: Briefin
         </div>
       ) : (
         <>
-          <TodayMix mix={briefing.facts.today_mix_pct} total={briefing.facts.today_total_riders} />
           <div className="mt-8 max-w-prose space-y-3 rounded-xl glass p-6 leading-relaxed sm:p-8">{renderText(briefing.text)}</div>
         </>
       )}
     </section>
-  );
-}
-
-function TodayMix({ mix, total }: { mix: Record<string, number>; total: number }) {
-  const folded = foldMix(mix, true);
-  const top = MIX_KEYS.filter((k) => folded[k] >= 1).sort((a, b) => folded[b] - folded[a]).slice(0, 5);
-  return (
-    <div className="mt-8 max-w-2xl">
-      <p className="text-sm font-medium text-ink-2">About {fmt(Math.round(total / 100) * 100)} passengers expected today</p>
-      <div
-        className="mt-3 flex h-3.5 gap-0.5 overflow-hidden rounded-full"
-        role="img"
-        aria-label={top.map((k) => `${MIX_LABELS[k]} ${folded[k].toFixed(1)}%`).join(", ")}
-      >
-        {MIX_KEYS.map((k) => (
-          <span key={k} className="transition-all duration-500" style={{ width: `${folded[k]}%`, background: c.mix[k] }} />
-        ))}
-      </div>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-ink-2">
-        {top.map((k) => (
-          <li key={k} className="flex items-center gap-2">
-            <span aria-hidden className="block h-2.5 w-2.5 rounded-sm" style={{ background: c.mix[k] }} />
-            {MIX_LABELS[k]} {folded[k].toFixed(1)}%
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 

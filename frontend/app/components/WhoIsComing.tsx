@@ -1,5 +1,4 @@
-import { COUNTRY_NAMES, Forecast, countryWithArticle, disclosure, fmtLongDate } from "../lib";
-import NationalityChart from "./NationalityChart";
+import { COUNTRY_NAMES, Forecast, countryWithArticle, fmtLongDate } from "../lib";
 
 export default function WhoIsComing({ forecast, day }: { forecast: Forecast; day: string }) {
   const d = forecast.daily.find((x) => x.date === day) ?? forecast.daily[0];
@@ -36,10 +35,6 @@ export default function WhoIsComing({ forecast, day }: { forecast: Forecast; day
         ))}
       </ul>
 
-      <details className="mt-6">
-        <summary className={disclosure}>Compare the visitor mix across the whole week</summary>
-        <NationalityChart forecast={forecast} />
-      </details>
     </div>
   );
 }
