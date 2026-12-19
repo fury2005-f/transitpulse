@@ -40,25 +40,75 @@ export default function DispatchBoard({ data, day, onDay }: { data: Fleet; day: 
 
   const short = data.days.filter((d) => d.peak_vans > fleet);
   const clamp = (n: number) => Math.min(400, Math.max(0, n || 0));
+  const worst = data.days.reduce((a, d) => (d.peak_vans > a.peak_vans ? d : a));
+  const scale = Math.max(worst.peak_vans, fleet) * 1.15;
+  const busiest = `${worst.weekday} at ${clock(Number(worst.peak_hour.slice(0, 2)))}`;
 
   return (
-    <section id="board" className="scroll-mt-16 pb-12 pt-10" aria-labelledby="board-title">
-      <p className="text-lg text-ink-2">Planning the week for an airport shuttle service in Bangalore.</p>
-      <h1 id="board-title" className="mt-2 font-display text-4xl font-bold leading-[1.1] sm:text-5xl">
-        {short.length ? `You need more vans on ${listDays(short.map((d) => d.weekday))}` : "You have enough vans all week"}
-      </h1>
+    <section id="board" className="scroll-mt-16 pb-12 pt-8 lg:pt-12" aria-labelledby="board-title">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-stretch lg:gap-12">
+        <div className="flex flex-col justify-center">
+          <h1 id="board-title" className="text-balance font-display text-5xl font-bold leading-[1.02] xl:text-6xl">
+            {short.length ? `You need more vans on ${listDays(short.map((d) => d.weekday))}` : "You have enough vans all week"}
+          </h1>
+          <p className="mt-5 text-lg text-ink-2" aria-live="polite">
+            {short.length
+              ? `The busiest time is ${busiest}, when you are ${worst.peak_vans - fleet} vans short.`
+              : `Even at the busiest time, ${busiest}, you have ${fleet - worst.peak_vans} vans spare.`}
+          </p>
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <label htmlFor="fleet" className="text-lg">Vans you have</label>
-        <div className="flex items-center rounded-md border border-line bg-surface">
-          <button type="button" aria-label="Remove 5 vans" onClick={() => setFleet(clamp(fleet - 5))} className="p-3 outline-none hover:bg-sunken focus-visible:ring-2 focus-visible:ring-accent"><Minus size={16} /></button>
-          <input id="fleet" type="number" value={fleet} onChange={(e) => setFleet(clamp(e.target.valueAsNumber))} className="w-16 bg-transparent text-center font-display text-2xl font-bold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-accent" />
-          <button type="button" aria-label="Add 5 vans" onClick={() => setFleet(clamp(fleet + 5))} className="p-3 outline-none hover:bg-sunken focus-visible:ring-2 focus-visible:ring-accent"><Plus size={16} /></button>
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            <label htmlFor="fleet" className="text-lg font-semibold">Vans you have</label>
+            <div className="flex items-center rounded-lg border-2 border-ink bg-surface">
+              <button type="button" aria-label="Remove 5 vans" onClick={() => setFleet(clamp(fleet - 5))} className="p-4 outline-none hover:bg-sign focus-visible:ring-2 focus-visible:ring-accent"><Minus size={20} /></button>
+              <input id="fleet" type="number" value={fleet} onChange={(e) => setFleet(clamp(e.target.valueAsNumber))} className="w-20 bg-transparent text-center font-display text-4xl font-bold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-accent" />
+              <button type="button" aria-label="Add 5 vans" onClick={() => setFleet(clamp(fleet + 5))} className="p-4 outline-none hover:bg-sign focus-visible:ring-2 focus-visible:ring-accent"><Plus size={20} /></button>
+            </div>
+          </div>
+          <p className="mt-3 text-sm text-muted">Try another number and watch the red disappear.</p>
+          <p className="mt-6 text-sm text-ink-2">A week planner for an airport shuttle service in Bangalore, using sample data.</p>
         </div>
-        <p className="text-sm text-muted">Change the number to see what happens.</p>
+
+        <figure className="flex flex-col rounded-2xl bg-ink p-5 text-white sm:p-7">
+          <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
+            <span className="font-display text-2xl font-semibold">Vans needed this week</span>
+            <span className="text-sm text-white/75">Red means you do not have enough</span>
+          </figcaption>
+          <div className="relative mt-4 flex min-h-64 flex-1 items-stretch gap-2 sm:gap-3">
+            {data.days.map((d, i) => (
+              <button
+                key={d.date}
+                type="button"
+                onClick={() => { setOpen(i); onDay(i); document.getElementById("days")?.scrollIntoView({ block: "nearest" }); }}
+                aria-label={`${d.weekday}: at most ${d.peak_vans} vans needed. Show details.`}
+                className="group flex flex-1 flex-col rounded outline-none focus-visible:ring-2 focus-visible:ring-sign"
+              >
+                <span className="flex flex-1 items-end gap-px" aria-hidden>
+                  {d.hours.map((h) => (
+                    <span
+                      key={h.hour}
+                      className={`rise flex-1 rounded-t-sm transition-colors duration-300 motion-reduce:transition-none ${h.vans > fleet ? "bg-alarm" : "bg-white/45 group-hover:bg-white/70"}`}
+                      style={{ height: `${(h.vans / scale) * 100}%` }}
+                    />
+                  ))}
+                </span>
+                <span className={`mt-2 text-center text-sm ${d.peak_vans > fleet ? "font-bold text-sign" : "text-white/75"}`} aria-hidden>
+                  {d.weekday.slice(0, 3)}
+                </span>
+              </button>
+            ))}
+            {/* bottom offset skips the 1.75rem day-label row */}
+            <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-7 top-0">
+              <span className="absolute inset-x-0 border-t-2 border-dashed border-sign transition-[bottom] duration-300 motion-reduce:transition-none" style={{ bottom: `${(fleet / scale) * 100}%` }}>
+                <span className="absolute -top-7 left-0 rounded bg-sign px-2 py-0.5 text-sm font-bold text-ink">Your vans: {fleet}</span>
+              </span>
+            </span>
+          </div>
+        </figure>
       </div>
 
-      <ul className="mt-6 overflow-hidden rounded-md border border-line bg-surface">
+      <h2 id="days" className="mt-14 scroll-mt-20 font-display text-3xl font-bold">Day by day</h2>
+      <ul className="mt-4 overflow-hidden rounded-md border border-line bg-surface">
         {data.days.map((d, i) => {
           const missing = d.peak_vans - fleet;
           const shortHours = d.hours.flatMap((h, j) => (h.vans > fleet ? [j] : []));
@@ -107,7 +157,7 @@ export default function DispatchBoard({ data, day, onDay }: { data: Fleet; day: 
       </ul>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted">Sample data made for a demo. These are estimates.</p>
+        <p className="text-xs text-muted">These are estimates.</p>
         <button type="button" onClick={() => downloadRoster(data, fleet)} className="flex items-center gap-2 rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
           <Download size={16} aria-hidden /> Download as spreadsheet
         </button>

@@ -62,16 +62,18 @@ export default function Page() {
         ) : (
           <>
             <DispatchBoard data={fleet} day={day} onDay={setDay} />
-            <details className="section-divide py-5">
-              <summary className="cursor-pointer font-display text-2xl font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent">+ Read this morning&apos;s summary</summary>
+            <details className="group section-divide py-5">
+              <summary className="cursor-pointer font-display text-2xl font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent"><span aria-hidden className="inline-block w-6 group-open:hidden">+</span><span aria-hidden className="hidden w-6 group-open:inline-block">&minus;</span>Read this morning&apos;s summary</summary>
               <BriefingSection briefing={briefing} error={briefingError} />
             </details>
 
-            <details className="section-divide py-5">
-              <summary className="cursor-pointer font-display text-2xl font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent">+ Where the passengers are, and who they are</summary>
-                            <LocationPicker location={location} onSelect={setLocation} />
-              <WhoIsComing forecast={forecast} day={selectedDay} />
-              <ForecastChart forecast={forecast} actuals={actuals[location]} />
+            <details className="group section-divide py-5">
+              <summary className="cursor-pointer font-display text-2xl font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent"><span aria-hidden className="inline-block w-6 group-open:hidden">+</span><span aria-hidden className="hidden w-6 group-open:inline-block">&minus;</span>Where the passengers are, and who they are</summary>
+              <LocationPicker location={location} onSelect={setLocation} />
+              <div className="grid gap-x-12 lg:grid-cols-2 [&>*]:min-w-0">
+                <WhoIsComing forecast={forecast} day={selectedDay} />
+                <ForecastChart forecast={forecast} actuals={actuals[location]} />
+              </div>
             </details>
           </>
         )}
@@ -84,7 +86,7 @@ export default function Page() {
 function ApiProblem({ message }: { message: string }) {
   return (
     <div className="py-16" role="alert">
-      <h1 className="font-serif text-3xl font-semibold">The forecast could not be loaded</h1>
+      <h1 className="font-display text-3xl font-semibold">The forecast could not be loaded</h1>
       <p className="mt-3 text-ink-2">{message}</p>
       <p className="mt-6 text-sm text-ink-2">Start the backend from the backend folder, then reload this page:</p>
       <pre className="mt-2 w-fit max-w-full overflow-x-auto rounded-lg bg-sunken p-3 font-mono text-sm">.venv\Scripts\python -m uvicorn main:app</pre>

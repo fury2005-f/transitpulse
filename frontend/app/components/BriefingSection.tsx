@@ -2,37 +2,17 @@ import { Sparkles } from "lucide-react";
 import { Briefing } from "../lib";
 
 export default function BriefingSection({ briefing, error }: { briefing: Briefing | null; error: string | null }) {
+  if (error) return <p className="mt-5 text-ink-2">The summary could not be loaded: {error}</p>;
+  if (!briefing) return <p className="mt-5 text-ink-2">Writing the summary…</p>;
   return (
-    <section id="briefing" className="section-divide scroll-mt-14 py-14" aria-labelledby="briefing-title">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 id="briefing-title" className="text-2xl font-bold tracking-tight sm:text-3xl">Morning briefing</h2>
-        {briefing?.source === "gemini" && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
-            <Sparkles size={12} aria-hidden />
-            AI-generated
-          </span>
-        )}
+    <div className="mt-5 rounded-xl glass p-6 leading-relaxed sm:p-8">
+      <div className="gap-12 lg:columns-2 [&_h3]:break-after-avoid [&_li]:break-inside-avoid [&_p]:mb-3 [&_ul]:mb-4">
+        {renderText(briefing.text)}
       </div>
-      <p className="mt-2 max-w-prose text-ink-2">
-        {briefing?.source === "gemini"
-          ? "Written each morning by Gemini from the forecast. Every number in it is checked against the data."
-          : "A summary of the week, written each morning from the forecast."}
+      <p className="mt-4 flex items-center gap-1.5 text-sm text-muted">
+        {briefing.source === "gemini" ? (<><Sparkles size={14} aria-hidden /> Written by AI. Its numbers are checked against the data.</>) : "Written from the forecast."}
       </p>
-
-      {error ? (
-        <p className="mt-6 text-ink-2">The briefing could not be loaded: {error}</p>
-      ) : !briefing ? (
-        <div className="mt-6 space-y-3" aria-label="Loading briefing">
-          {[80, 65, 72].map((w) => (
-            <div key={w} className="h-4 animate-pulse rounded bg-sunken motion-reduce:animate-none" style={{ width: `${w}%` }} />
-          ))}
-        </div>
-      ) : (
-        <>
-          <div className="mt-8 max-w-prose space-y-3 rounded-xl glass p-6 leading-relaxed sm:p-8">{renderText(briefing.text)}</div>
-        </>
-      )}
-    </section>
+    </div>
   );
 }
 

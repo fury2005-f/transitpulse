@@ -18,6 +18,7 @@ module.exports = {
         critical: "var(--critical)",
         "critical-wash": "var(--critical-wash)",
         sign: "var(--sign)",
+        alarm: "#ff5a45",
         route: "#ffc21a",
       },
       fontFamily: {
