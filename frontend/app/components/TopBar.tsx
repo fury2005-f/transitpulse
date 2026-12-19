@@ -1,8 +1,6 @@
 const LINKS = [
-  ["/#board", "Vans"],
-  ["/#briefing", "Briefing"],
-  ["/#forecast", "Pickup points"],
-  ["/chat", "Ask"],
+  ["/", "This week"],
+  ["/chat", "Ask a question"],
   ["/data", "Data"],
 ];
 

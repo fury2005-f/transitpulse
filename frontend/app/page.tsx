@@ -62,14 +62,17 @@ export default function Page() {
         ) : (
           <>
             <DispatchBoard data={fleet} day={day} onDay={setDay} />
-            <BriefingSection briefing={briefing} error={briefingError} />
+            <details className="section-divide py-5">
+              <summary className="cursor-pointer font-display text-2xl font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent">+ Read this morning&apos;s summary</summary>
+              <BriefingSection briefing={briefing} error={briefingError} />
+            </details>
 
-            <section id="forecast" className="section-divide scroll-mt-14 py-12" aria-labelledby="forecast-title">
-              <h2 id="forecast-title" className="font-display text-3xl font-bold">By pickup point</h2>
-              <LocationPicker location={location} onSelect={setLocation} />
+            <details className="section-divide py-5">
+              <summary className="cursor-pointer font-display text-2xl font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent">+ Where the passengers are, and who they are</summary>
+                            <LocationPicker location={location} onSelect={setLocation} />
               <WhoIsComing forecast={forecast} day={selectedDay} />
               <ForecastChart forecast={forecast} actuals={actuals[location]} />
-            </section>
+            </details>
           </>
         )}
       </main>
