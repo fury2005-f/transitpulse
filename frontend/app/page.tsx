@@ -6,7 +6,6 @@ import DispatchBoard from "./components/DispatchBoard";
 import Footer from "./components/Footer";
 import ForecastChart from "./components/ForecastChart";
 import LocationPicker from "./components/LocationPicker";
-import TopBar from "./components/TopBar";
 import WhoIsComing from "./components/WhoIsComing";
 import { Actuals, Briefing, Fleet, Forecast, LOCATIONS, LocationId, addDays, getJSON } from "./lib";
 
@@ -50,13 +49,12 @@ export default function Page() {
 
   return (
     <div className="min-h-screen">
-      <TopBar />
       <main>
         {dataError ? (
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10"><ApiProblem message={dataError} /></div>
+          <div className="px-5 sm:px-8 lg:px-12"><ApiProblem message={dataError} /></div>
         ) : !fleet || !forecasts || !actuals || !forecast || !selectedDay ? (
           <div className="bg-ink py-16" aria-label="Loading this week's forecast">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+            <div className="px-5 sm:px-8 lg:px-12">
               <div className="h-12 w-3/4 animate-pulse rounded bg-white/10 motion-reduce:animate-none" />
               <div className="mt-4 h-5 w-1/2 animate-pulse rounded bg-white/10 motion-reduce:animate-none" />
               <div className="mt-8 h-64 animate-pulse rounded-2xl bg-white/10 motion-reduce:animate-none" />
@@ -65,7 +63,7 @@ export default function Page() {
         ) : (
           <>
             <DispatchBoard data={fleet} day={day} onDay={setDay} />
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+            <div className="px-5 sm:px-8 lg:px-12">
             <details className="group section-divide py-5">
               <summary className="cursor-pointer font-display text-2xl font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent"><span aria-hidden className="inline-block w-6 group-open:hidden">+</span><span aria-hidden className="hidden w-6 group-open:inline-block">&minus;</span>Read this morning&apos;s summary</summary>
               <BriefingSection briefing={briefing} error={briefingError} />

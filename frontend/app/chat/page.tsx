@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, ArrowLeft } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { ChatReply, getJSON } from "../lib";
 import { renderText } from "../components/BriefingSection";
 
@@ -57,26 +57,13 @@ export default function ChatPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-50 bg-ink text-white">
-        <div className="mx-auto flex max-w-4xl items-center gap-4 px-4 py-3 sm:px-6">
-          <a href="/" className="flex items-center gap-2 rounded text-sm text-white/80 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-white">
-            <ArrowLeft size={16} />
-            <span className="hidden sm:inline">Dashboard</span>
-          </a>
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-white text-xs font-bold text-ink">TP</span>
-            <span className="text-base font-semibold tracking-tight">TransitPulse AI</span>
-          </div>
-        </div>
-      </header>
 
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 sm:px-6">
+      <main className="flex w-full flex-1 flex-col px-5 sm:px-8 lg:px-12">
         {messages.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center pb-32">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-lg font-bold text-accent-ink">TP</div>
-            <h1 className="mt-6 text-2xl font-bold tracking-tight sm:text-3xl">Ask the data</h1>
-            <p className="mt-2 max-w-md text-center text-ink-2">Ask in plain English. The AI reads the forecast database and shows how it worked out each answer.</p>
-            <div className="mt-8 flex max-w-2xl flex-wrap justify-center gap-2">
+          <div className="flex-1 py-10">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Ask the data</h1>
+            <p className="mt-2 max-w-md text-ink-2">Ask in plain English. The AI reads the forecast database and shows how it worked out each answer.</p>
+            <div className="mt-8 flex max-w-3xl flex-wrap gap-2">
               {SUGGESTIONS.map((s) => (
                 <button
                   key={s}
@@ -140,7 +127,7 @@ export default function ChatPage() {
 
       <div className="sticky bottom-0 border-t border-line bg-page/90 backdrop-blur-md">
         <form
-          className="mx-auto flex max-w-4xl items-center gap-2 px-4 py-4 sm:px-6"
+          className="flex max-w-4xl items-center gap-2 py-4 px-5 sm:px-8 lg:px-12"
           onSubmit={(e) => {
             e.preventDefault();
             ask(question);

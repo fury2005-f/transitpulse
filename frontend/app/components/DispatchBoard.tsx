@@ -47,7 +47,7 @@ export default function DispatchBoard({ data, day, onDay }: { data: Fleet; day: 
   return (
     <>
     <section id="board" className="bg-ink pb-10 pt-8 text-white selection:bg-white selection:text-ink lg:pb-14 lg:pt-12" aria-labelledby="board-title">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+      <div className="px-5 sm:px-8 lg:px-12">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-stretch lg:gap-12">
         <div className="flex flex-col justify-center">
           <h1 id="board-title" className="text-balance font-display text-5xl font-bold leading-[1.02] xl:text-6xl">
@@ -114,7 +114,7 @@ export default function DispatchBoard({ data, day, onDay }: { data: Fleet; day: 
       </div>
     </section>
 
-    <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10 pb-12" aria-labelledby="days">
+    <section className="px-5 sm:px-8 lg:px-12 pb-12" aria-labelledby="days">
       <h2 id="days" className="mt-12 scroll-mt-20 font-display text-3xl font-bold">Day by day</h2>
       <ul className="mt-4 overflow-hidden rounded-md border border-line bg-surface">
         {data.days.map((d, i) => {
