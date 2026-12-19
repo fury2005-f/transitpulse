@@ -16,8 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${sans.variable} ${display.variable} ${mono.variable}`}>
       <body className="font-sans antialiased">
-        <Sidebar />
-        <div className="lg:pl-56">{children}</div>
+        <Sidebar>{children}</Sidebar>
       </body>
     </html>
   );
