@@ -5,7 +5,7 @@ import BriefingSection from "./components/BriefingSection";
 import { MessageSquare, Database } from "lucide-react";
 import Footer from "./components/Footer";
 import ForecastChart from "./components/ForecastChart";
-import GroupImpact from "./components/GroupImpact";
+import FleetPlan from "./components/FleetPlan";
 import LocationPicker from "./components/LocationPicker";
 import SituationHero from "./components/SituationHero";
 import TopBar from "./components/TopBar";
@@ -16,7 +16,7 @@ import { Actuals, Briefing, Forecast, LOCATIONS, LocationId, addDays, getJSON } 
 type ByLocation<T> = Record<LocationId, T>;
 
 export default function Page() {
-  const [location, setLocation] = useState<LocationId>("tourist_hub");
+  const [location, setLocation] = useState<LocationId>("t2_international");
   const [day, setDay] = useState<string | null>(null);
   const [forecasts, setForecasts] = useState<ByLocation<Forecast> | null>(null);
   const [actuals, setActuals] = useState<ByLocation<Actuals> | null>(null);
@@ -57,7 +57,7 @@ export default function Page() {
           <>
             <SituationHero forecasts={Object.values(forecasts)} surges={briefing?.facts.surges} surgesError={briefingError} />
             <BriefingSection briefing={briefing} error={briefingError} />
-            <GroupImpact />
+            <FleetPlan />
 
             <div className="section-divide scroll-mt-14 py-14 flex flex-wrap gap-4">
               <a
@@ -78,7 +78,7 @@ export default function Page() {
 
             <section id="forecast" className="section-divide scroll-mt-14 py-14" aria-labelledby="forecast-title">
               <h2 id="forecast-title" className="text-2xl font-bold tracking-tight sm:text-3xl">Explore the forecast</h2>
-              <p className="mt-2 max-w-prose text-ink-2">Pick a location and a day to see how busy it will be and who is coming.</p>
+              <p className="mt-2 max-w-prose text-ink-2">Pick a pickup point and a day to see how busy it will be and who is coming.</p>
               <LocationPicker location={location} onSelect={setLocation} />
               <WeekStrip forecast={forecast} selected={selectedDay} onSelect={setDay} />
               <WhoIsComing forecast={forecast} day={selectedDay} />

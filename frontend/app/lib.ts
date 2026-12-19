@@ -1,10 +1,10 @@
 // ALL DATA IS SYNTHETIC — this is a method demonstration.
 
 export const LOCATIONS = [
-  { id: "station_a", name: "Central Station" },
-  { id: "station_b", name: "Riverside" },
-  { id: "tourist_hub", name: "Old Town" },
-  { id: "bus_terminal", name: "Gateway Terminal" },
+  { id: "t1_domestic", name: "T1 Arrivals" },
+  { id: "t2_international", name: "T2 Arrivals" },
+  { id: "cbd_pickup", name: "MG Road Pickup" },
+  { id: "techpark_pickup", name: "Tech Park Pickup" },
 ] as const;
 export type LocationId = (typeof LOCATIONS)[number]["id"];
 
@@ -52,14 +52,19 @@ export type Briefing = {
   facts: { today_total_riders: number; today_mix_pct: Record<string, number>; surges: Surge[] };
 };
 
-export type Cascade = {
+export type Fleet = {
   today: string;
   days: {
     date: string;
     weekday: string;
-    transport_total: number;
-    transport_capacity: number;
-    segments: { id: string; name: string; volume: number; unit: string; capacity: number; capacity_pct: number }[];
+    passengers: number;
+    fleet_size: number;
+    peak_vans: number;
+    peak_hour: string;
+    short_hours: string[];
+    rain_hours: number;
+    driver_shifts: { shift: string; drivers: number }[];
+    hours: { hour: string; passengers: number; departures: number; vans: number; rain: boolean }[];
   }[];
 };
 

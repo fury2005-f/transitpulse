@@ -16,10 +16,10 @@ DB_PATH = os.path.join(os.path.dirname(__file__), "ops.db")
 TODAY = date.fromisoformat(os.getenv("TRANSITPULSE_TODAY", "2025-12-22"))
 
 LOCATIONS = {
-    "station_a": "Central Station",
-    "station_b": "Riverside",
-    "tourist_hub": "Old Town",
-    "bus_terminal": "Gateway Terminal",
+    "t1_domestic": "T1 Arrivals",
+    "t2_international": "T2 Arrivals",
+    "cbd_pickup": "MG Road Pickup",
+    "techpark_pickup": "Tech Park Pickup",
 }
 
 SCHEMA = """
@@ -64,7 +64,7 @@ CREATE TABLE capacity_limits (
     daily_capacity INTEGER NOT NULL CHECK (daily_capacity > 0)   -- max riders per day
 );
 INSERT INTO capacity_limits VALUES
-    ('station_a', 12000), ('station_b', 8000), ('tourist_hub', 15000), ('bus_terminal', 9000);
+    ('t1_domestic', 4000), ('t2_international', 3800), ('cbd_pickup', 2600), ('techpark_pickup', 3200);
 """
 
 

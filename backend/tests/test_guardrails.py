@@ -74,7 +74,7 @@ def test_future_rows_are_hidden():
 @pytest.mark.parametrize("sql", [
     "SELECT location, SUM(riders) FROM ridership WHERE timestamp LIKE '2025-12-01%' GROUP BY location;",
     "WITH d AS (SELECT substr(timestamp, 1, 10) AS day, SUM(riders) AS n FROM ridership "
-    "WHERE location = 'tourist_hub' GROUP BY day) SELECT * FROM d ORDER BY n DESC LIMIT 5",
+    "WHERE location = 'cbd_pickup' GROUP BY day) SELECT * FROM d ORDER BY n DESC LIMIT 5",
     "SELECT h.holiday_name, AVG(w.rain_mm) FROM holidays h JOIN weather w "
     "ON w.timestamp LIKE h.date || '%' WHERE h.country = 'IN' GROUP BY h.holiday_name",
     "SELECT location, daily_capacity FROM capacity_limits",

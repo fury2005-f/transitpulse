@@ -1,6 +1,6 @@
 # ALL DATA IS SYNTHETIC — this is a method demonstration.
 """
-Generates synthetic hourly ridership for transport hubs in Bangalore, India,
+Generates synthetic hourly airport shuttle passengers at four Bangalore pickup points,
 broken down by visitor nationality.
 
 Outputs (backend/data/):
@@ -32,50 +32,56 @@ DOMESTIC = "IN"
 PROFILES = {
     "IN": dict(name="India (domestic)", holiday_code="IN", base_share=70.0, holiday_multiplier=1.4,
                seasonal=[1.0, 0.9, 0.9, 1.1, 1.2, 0.9, 0.8, 0.9, 1.0, 1.2, 1.2, 1.1],
-               services="UPI payments, metro card top-up, Kannada/Hindi signage"),
+               services="UPI payment at the kiosk, Kannada/Hindi signage, app booking help"),
     "US": dict(name="United States", holiday_code="US", base_share=7.0, holiday_multiplier=1.6,
                seasonal=[1.2, 1.2, 1.1, 0.9, 0.8, 0.7, 0.8, 0.8, 0.9, 1.1, 1.2, 1.3],
-               services="English-speaking staff, card terminals, prepaid taxi info"),
+               services="English-speaking drivers, card payment, luggage space"),
     "UK": dict(name="United Kingdom", holiday_code="GB", base_share=4.0, holiday_multiplier=1.6,
                seasonal=[1.3, 1.3, 1.1, 0.9, 0.7, 0.7, 0.8, 0.8, 0.9, 1.1, 1.2, 1.2],
-               services="English-speaking staff, card terminals, heritage tour info"),
+               services="English-speaking drivers, card payment, luggage space"),
     "AE": dict(name="UAE / Gulf", holiday_code="AE", base_share=3.0, holiday_multiplier=2.5,
                seasonal=[0.8, 0.8, 0.9, 1.0, 1.0, 1.4, 1.5, 1.4, 1.0, 0.8, 0.7, 0.7],
-               services="Arabic signage, halal food info, family taxi bookings"),
+               services="Arabic meet-and-greet signs, larger luggage vans, family seating"),
     "SG": dict(name="Singapore", holiday_code="SG", base_share=2.0, holiday_multiplier=1.8,
                seasonal=[1.0, 1.1, 1.0, 1.0, 0.9, 1.1, 1.0, 0.9, 0.9, 1.0, 1.0, 1.2],
-               services="card/mobile payment, airport shuttle info, business district maps"),
+               services="card and mobile payment, on-time business transfers"),
     "DE": dict(name="Germany", holiday_code="DE", base_share=2.0, holiday_multiplier=1.6,
                seasonal=[1.2, 1.2, 1.1, 1.0, 0.8, 0.7, 0.8, 0.8, 0.9, 1.1, 1.2, 1.2],
-               services="card terminals, English signage, tech park shuttle info"),
+               services="English-speaking drivers, card payment, tech park drop-offs"),
     "AU": dict(name="Australia", holiday_code="AU", base_share=2.0, holiday_multiplier=1.8,
                seasonal=[1.3, 1.1, 0.9, 1.0, 0.9, 0.9, 1.0, 0.9, 0.9, 1.0, 1.0, 1.3],
-               services="English-speaking staff, card terminals, cricket match transport"),
+               services="English-speaking drivers, card payment, larger luggage vans"),
     "JP": dict(name="Japan", holiday_code="JP", base_share=2.0, holiday_multiplier=2.0,
                seasonal=[1.1, 0.9, 1.0, 0.9, 1.3, 0.8, 0.8, 1.2, 0.9, 1.0, 1.0, 1.1],
-               services="Japanese signage, card terminals, business district maps"),
+               services="Japanese meet-and-greet signs, card payment"),
     "CN": dict(name="China", holiday_code="CN", base_share=1.5, holiday_multiplier=2.5,
                seasonal=[1.0, 1.4, 1.0, 1.0, 0.9, 0.8, 0.9, 0.9, 0.9, 1.4, 0.9, 0.9],
-               services="Mandarin signage, mobile payment, group bus capacity"),
+               services="Mandarin meet-and-greet signs, mobile payment, larger luggage vans"),
     "FR": dict(name="France", holiday_code="FR", base_share=1.0, holiday_multiplier=1.6,
                seasonal=[1.2, 1.2, 1.1, 0.9, 0.8, 0.7, 1.0, 1.0, 0.8, 1.0, 1.1, 1.2],
-               services="card terminals, cultural tour info, multilingual maps"),
+               services="card payment, multilingual route maps"),
     "KR": dict(name="South Korea", holiday_code="KR", base_share=1.0, holiday_multiplier=2.0,
                seasonal=[1.1, 1.0, 0.9, 1.0, 1.0, 0.8, 0.9, 1.0, 1.3, 1.1, 1.0, 0.9],
-               services="Korean signage, card terminals, business district maps"),
+               services="Korean meet-and-greet signs, card payment"),
     "OTHER": dict(name="Other", holiday_code=None, base_share=4.5, holiday_multiplier=1.0,
-                  seasonal=[1.0] * 12, services="multilingual maps, English-speaking staff"),
+                  seasonal=[1.0] * 12, services="multilingual route maps, English-speaking drivers"),
 }
 
-# Per-location knobs.
-#   domestic_bias:     how much more Indian-heavy than the base mix (daily commuters)
+# Per pickup point.
+#   peaks:             (hour, spread, height) of each arrival or departure bank
+#   busy_day_factor:   Friday and Sunday fly-out / fly-in peak
+#   domestic_bias:     how much more Indian-heavy than the base mix
 #   tourism_weight:    how strongly international holiday surges raise total volume
-#   domestic_holiday:  total-volume effect of an Indian public holiday
+#   domestic_holiday:  total-volume effect of an Indian public holiday (people fly, so above 1)
 LOCATIONS = {
-    "station_a":    dict(name="Central Station",base=900, weekend_factor=0.6,  domestic_bias=2.5, tourism_weight=0.2, domestic_holiday=0.7),
-    "station_b":    dict(name="Riverside",      base=550, weekend_factor=0.7,  domestic_bias=2.0, tourism_weight=0.3, domestic_holiday=0.75),
-    "tourist_hub":  dict(name="Old Town",     base=350, weekend_factor=1.8,  domestic_bias=0.5, tourism_weight=1.0, domestic_holiday=1.8),
-    "bus_terminal": dict(name="Gateway Terminal",base=500, weekend_factor=0.8,  domestic_bias=1.2, tourism_weight=0.5, domestic_holiday=1.3),
+    "t1_domestic":      dict(name="T1 Arrivals",      base=240, peaks=((8, 1.5, 1.0), (20, 2.0, 1.0)),
+                             busy_day_factor=1.25, domestic_bias=6.0, tourism_weight=0.2, domestic_holiday=1.4),
+    "t2_international": dict(name="T2 Arrivals",      base=150, peaks=((1, 1.5, 1.2), (4, 1.5, 0.8), (22, 2.0, 1.0)),
+                             busy_day_factor=1.15, domestic_bias=0.4, tourism_weight=1.0, domestic_holiday=1.2),
+    "cbd_pickup":       dict(name="MG Road Pickup",   base=130, peaks=((4, 1.5, 1.2), (16, 2.5, 0.8)),
+                             busy_day_factor=1.3,  domestic_bias=1.0, tourism_weight=0.6, domestic_holiday=1.3),
+    "techpark_pickup":  dict(name="Tech Park Pickup", base=170, peaks=((5, 1.5, 0.9), (18, 2.0, 1.1)),
+                             busy_day_factor=1.4,  domestic_bias=1.5, tourism_weight=0.3, domestic_holiday=1.2),
 }
 
 
@@ -111,12 +117,13 @@ def synthetic_weather(ts: datetime) -> tuple[float, float]:
     return round(temp, 1), round(rain, 1)
 
 
-def hour_shape(hour: int) -> float:
-    """Double-peaked commute pattern: morning rush ~9, evening rush ~19, small midday bump."""
-    morning = math.exp(-0.5 * ((hour - 9) / 1.5) ** 2)
-    evening = math.exp(-0.5 * ((hour - 19) / 2.0) ** 2)
-    midday = 0.3 * math.exp(-0.5 * ((hour - 14) / 2.5) ** 2)
-    return 0.1 + morning + evening + midday
+def hour_shape(hour: int, peaks) -> float:
+    """Sum of bell-shaped banks on a 24-hour clock, so a 23:00 peak also covers 01:00."""
+    total = 0.15
+    for peak, spread, height in peaks:
+        gap = min(abs(hour - peak), 24 - abs(hour - peak))
+        total += height * math.exp(-0.5 * (gap / spread) ** 2)
+    return total
 
 
 def load_holidays() -> tuple[dict[date, set[str]], list[tuple]]:
@@ -168,7 +175,6 @@ def generate():
     d = START_DATE
     while d <= END_DATE:
         on_holiday = holiday_map.get(d, set())
-        is_weekend = d.weekday() >= 5
         month_factor = 1.0 + 0.1 * math.sin((d.month - 1) / 12 * 2 * math.pi)
         mixes = {lid: daily_mix(d, on_holiday, loc) for lid, loc in LOCATIONS.items()}
 
@@ -178,15 +184,15 @@ def generate():
             temp, rain = weather_api.get(iso) or synthetic_weather(ts)
             weather_rows.append((iso, temp, rain))
 
-            # heavy monsoon rain keeps people home; extreme heat (>38C) dampens travel
-            weather_factor = (0.7 if rain > 5 else 0.85 if rain > 0.5 else 1.0) * \
+            # heavy monsoon rain and extreme heat (>38C) trim demand a little
+            weather_factor = (0.9 if rain > 5 else 1.0) * \
                              (0.85 if temp > 38 else 1.0)
 
             for lid, loc in LOCATIONS.items():
                 mix, demand = mixes[lid]
-                total = loc["base"] * hour_shape(hour) * month_factor * demand * weather_factor
-                if is_weekend:
-                    total *= loc["weekend_factor"]
+                total = loc["base"] * hour_shape(hour, loc["peaks"]) * month_factor * demand * weather_factor
+                if d.weekday() in (4, 6):  # Friday, Sunday
+                    total *= loc["busy_day_factor"]
                 if DOMESTIC in on_holiday:
                     total *= loc["domestic_holiday"]
                 total = max(0, int(round(total * (1 + rng.normal(0, 0.08)))))
@@ -214,15 +220,15 @@ def generate():
 
 
 def self_check():
-    """Gulf share at Old Town must jump on a UAE holiday in peak summer vs an ordinary day."""
-    hub = LOCATIONS["tourist_hub"]
+    """Gulf share at T2 Arrivals must jump on a UAE holiday in peak summer vs an ordinary day."""
+    hub = LOCATIONS["t2_international"]
     ae = list(PROFILES).index("AE")
     normal, _ = daily_mix(date(2024, 11, 12), set(), hub)
     surge, demand = daily_mix(date(2024, 6, 16), {"AE"}, hub)
     assert surge[ae] > 2 * normal[ae], (surge[ae], normal[ae])
     assert demand > 1.0, demand
     assert abs(sum(p["base_share"] for p in PROFILES.values()) - 100) < 1e-9
-    print(f"Self-check OK: Old Town Gulf share {normal[ae]:.1%} (Nov) -> {surge[ae]:.1%} (Eid, June), "
+    print(f"Self-check OK: T2 Arrivals Gulf share {normal[ae]:.1%} (Nov) -> {surge[ae]:.1%} (Eid, June), "
           f"volume x{demand:.2f}")
 
 

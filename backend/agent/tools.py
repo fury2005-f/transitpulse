@@ -1,11 +1,12 @@
 # ALL DATA IS SYNTHETIC — this is a method demonstration.
-"""The four tools the agent can call. Gemini reads each function's type hints and docstring
+"""The five tools the agent can call. Gemini reads each function's type hints and docstring
 as the tool description, so the docstrings are written for the model."""
 
 import datetime as dt
 
 from agent.guardrails import run_safe_query
 from database import LOCATIONS, TODAY, actuals, capacity_limits
+from fleet import fleet_for_day
 from forecast import HORIZON_DAYS, forecast_hours
 from nationality import SURGE_MIN_EXTRA, SURGE_RATIO, expected_mix, holidays_by_date, surges, to_pct
 
@@ -32,7 +33,7 @@ def get_forecast(location: str, date: str) -> dict:
     mix and any public holidays.
 
     Args:
-        location: station_a, station_b, tourist_hub or bus_terminal.
+        location: t1_domestic, t2_international, cbd_pickup or techpark_pickup.
         date: YYYY-MM-DD, from today up to 6 days ahead.
     """
     loc, day = _location(location), _day(date)
@@ -66,7 +67,7 @@ def get_actuals(location: str, start: str, end: str) -> dict:
     before today): daily totals, each day's peak hour, and the nationality mix over the period.
 
     Args:
-        location: station_a, station_b, tourist_hub or bus_terminal.
+        location: t1_domestic, t2_international, cbd_pickup or techpark_pickup.
         start: first day, YYYY-MM-DD.
         end: last day, YYYY-MM-DD, must be before today.
     """
@@ -115,7 +116,7 @@ def run_sql(query: str) -> dict:
       capacity_limits(location TEXT, daily_capacity INTEGER)   max riders per day
     timestamp is text like '2025-11-30T18:00': filter whole days or months with
     timestamp LIKE '2025-11-%' or substr(timestamp, 1, 10), not timestamp <= '2025-11-30'.
-    Locations: station_a, station_b, tourist_hub, bus_terminal.
+    Locations: t1_domestic, t2_international, cbd_pickup, techpark_pickup.
     Nationality / country codes: IN, US, UK, AE, SG, DE, AU, JP, CN, FR, KR, OTHER.
 
     Args:
@@ -148,7 +149,17 @@ def get_nationality_surge(date: str, days_ahead: int = 7) -> dict:
     }
 
 
-TOOLS = [get_forecast, get_actuals, run_sql, get_nationality_surge]
+def get_fleet_plan(date: str) -> dict:
+    """Shuttle vans and driver shifts needed on one day, across all pickup points: vans needed each
+    hour, the peak, the hours where the need exceeds the fleet, and drivers per 8-hour shift.
+
+    Args:
+        date: YYYY-MM-DD, from today up to 6 days ahead.
+    """
+    return fleet_for_day(_day(date))
+
+
+TOOLS = [get_forecast, get_actuals, run_sql, get_nationality_surge, get_fleet_plan]
 _BY_NAME = {f.__name__: f for f in TOOLS}
 
 

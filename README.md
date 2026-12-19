@@ -1,15 +1,19 @@
-# TransitPulse
+# TransitPulse Shuttles
 
-Demand forecasting and AI-powered operations briefings for tourism-heavy transit networks.
+Vans and drivers, hour by hour, for an airport shuttle operator in Bangalore.
 
-⚠ All data is synthetic — this is a method demonstration.
+⚠ All data is synthetic — this is a method demonstration. Not affiliated with any airport or operator.
+
+## The question it answers
+
+How many vans and drivers do we need each hour this week, and when will we run short?
 
 ## What it does
 
-- **Forecast**: hourly ridership for 4 locations, 7 days ahead (LightGBM, 8.1% MAPE vs 12.7% naive baseline).
-- **Who is coming**: expected nationality mix per day, and alerts when a country's holiday drives a surge.
+- **Forecast**: hourly passengers at 4 pickup points (T1 and T2 arrivals, MG Road, Tech Park), 7 days ahead. LightGBM scores 8.1% MAPE against 11.2% for a naive "same hour last week" baseline (8.6% vs 15.0% on holiday days), measured on synthetic data.
+- **Fleet plan**: vans needed each hour, hours short of the 125-van fleet, and drivers per 8-hour shift. 20-seat vans at 80% load, longer round trips in rain. All hand-set assumptions in `backend/fleet.py`.
+- **Who is coming**: expected nationality mix, so meet-and-greet and luggage space can be planned.
 - **Morning briefing**: Gemini writes it; any number not found in the source data gets the draft rejected.
-- **Group impact**: carries the transport forecast through to the group's other businesses (loop bus, theme park, ropeway, hotel, retail). Each business's share depends on who is visiting, so a tourist-heavy day with fewer arrivals can still fill the hotel. Conversion rates and capacities are hand-set assumptions (`backend/cascade.py`).
 - **AI chat** with read-only, guarded SQL, plus a **data explorer** to check any number.
 
 ## Run locally

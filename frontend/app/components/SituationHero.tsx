@@ -35,7 +35,7 @@ function times(lo: number, hi: number) {
 }
 
 function places(locations: string[]) {
-  if (locations.length === 4) return "every location";
+  if (locations.length === 4) return "every pickup point";
   if (locations.length === 1) return locations[0];
   return `${locations.slice(0, -1).join(", ")} and ${locations[locations.length - 1]}`;
 }
@@ -84,7 +84,7 @@ export default function SituationHero({ forecasts, surges, surgesError }: {
           {noYear(today)}
         </h1>
         <p className="mt-3 text-lg text-ink-2">
-          About <span className="font-semibold text-ink">{about(todayTotal)}</span> people expected today across all four locations.
+          About <span className="font-semibold text-ink">{about(todayTotal)}</span> shuttle passengers expected today across all four pickup points.
         </p>
       </div>
 
@@ -120,7 +120,7 @@ export default function SituationHero({ forecasts, surges, surgesError }: {
             )}
           </ul>
           <details className="mt-5">
-            <summary className={disclosure}>See every busy day at each location</summary>
+            <summary className={disclosure}>See every busy day at each pickup point</summary>
             <CapacityTable forecasts={forecasts} />
           </details>
         </div>
@@ -151,7 +151,7 @@ function LocationCard({ forecast, index }: { forecast: Forecast; index: number }
       <p className="mt-3 text-3xl font-bold tabular-nums tracking-tight sm:text-4xl">
         <CountUp target={day.total_riders} />
       </p>
-      <p className="mt-0.5 text-xs text-muted">people expected</p>
+      <p className="mt-0.5 text-xs text-muted">passengers expected</p>
       <CapBar pct={day.capacity_used_pct} status={s.status} />
       <div className="mt-4 flex items-center justify-between gap-2">
         <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${TONE[s.status]}`}>

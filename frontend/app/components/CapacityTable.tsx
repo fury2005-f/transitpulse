@@ -12,17 +12,17 @@ export default function CapacityTable({ forecasts }: { forecasts: Forecast[] }) 
     )
     .sort((a, b) => b.capacity_used_pct - a.capacity_used_pct);
 
-  if (rows.length === 0) return <p className="mt-4 text-ink-2">No location is expected above {ALERT_FROM}% of its daily limit.</p>;
+  if (rows.length === 0) return <p className="mt-4 text-ink-2">No pickup point is expected above {ALERT_FROM}% of its daily limit.</p>;
 
   return (
     <div className="mt-4">
-      <p className="text-sm text-ink-2">Days expected above {ALERT_FROM}% of a location&apos;s daily limit, busiest first.</p>
+      <p className="text-sm text-ink-2">Days expected above {ALERT_FROM}% of a pickup point&apos;s daily limit, busiest first.</p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[600px] text-left text-sm tabular-nums">
           <thead className="text-ink-2">
             <tr className="border-b border-line">
               <th scope="col" className="py-2 pr-4 font-medium">Status</th>
-              <th scope="col" className="py-2 pr-4 font-medium">Location</th>
+              <th scope="col" className="py-2 pr-4 font-medium">Pickup point</th>
               <th scope="col" className="py-2 pr-4 font-medium">Day</th>
               <th scope="col" className="py-2 pr-4 text-right font-medium">Expected</th>
               <th scope="col" className="py-2 pr-4 text-right font-medium">Daily limit</th>

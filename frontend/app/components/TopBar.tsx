@@ -1,7 +1,7 @@
 const LINKS = [
   ["#today", "Today"],
   ["#briefing", "Briefing"],
-  ["#group", "Group impact"],
+  ["#fleet", "Fleet plan"],
   ["/chat", "AI Chat"],
   ["/data", "Data"],
   ["#forecast", "Forecast"],
@@ -13,7 +13,7 @@ export default function TopBar() {
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-3 sm:px-6 lg:px-10">
         <a href="/" className="flex items-center gap-2.5 rounded outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-xs font-bold text-accent-ink">TP</span>
-          <span className="text-base font-semibold tracking-tight">TransitPulse</span>
+          <span className="text-base font-semibold tracking-tight">TransitPulse Shuttles</span>
         </a>
         <nav aria-label="Sections" className="hidden items-center gap-1 sm:flex">
           {LINKS.map(([href, label]) => (

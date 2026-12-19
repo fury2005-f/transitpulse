@@ -17,14 +17,16 @@ from google.genai import types
 from agent.loop import audit, generate
 from agent.tools import get_forecast, get_nationality_surge
 from database import LOCATIONS, TODAY
+from fleet import FLEET_SIZE, fleet_week
 from forecast import HORIZON_DAYS
 from nationality import profiles
 
-PROMPT = """You are writing the morning operations briefing a transit operations manager reads before the
+PROMPT = """You are writing the morning operations briefing an airport shuttle operations manager reads before the
 daily stand-up. Write plain, natural English for people, not a data dump.
 
 Format (under 200 words, no title line):
 - One short opening paragraph: what today looks like and which day this week needs the most attention.
+- A heading "Fleet", then one or two sentences on peak vans against the fleet size and any day short of vans.
 - A heading "What stands out", then 2 or 3 bullets, each one sentence about one location and day,
   saying how it compares with the same day last week and why (for example a holiday).
 - A heading "What to prepare", then at most 4 bullets, one per day, merging visitor groups on the
@@ -50,8 +52,8 @@ _cached: dict | None = None
 # Services None = use that country's own preferred_services (single-country regions).
 REGIONS = {
     "Domestic": (["IN"], None),
-    "Western": (["US", "UK", "AU", "DE", "FR"], "English-speaking staff, card terminals, prepaid taxi info"),
-    "East Asian": (["CN", "KR", "JP"], "multilingual signage, mobile payment, group bus capacity"),
+    "Western": (["US", "UK", "AU", "DE", "FR"], "English-speaking drivers, card payment, luggage space"),
+    "East Asian": (["CN", "KR", "JP"], "multilingual meet-and-greet signs, mobile payment, larger luggage vans"),
     "Gulf": (["AE"], None),
     "Southeast Asian": (["SG"], None),
     "Other": (["OTHER"], None),
@@ -118,6 +120,12 @@ def build_facts() -> dict:
         "today_mix_pct": {names[n]: round(v / total * 100, 1) for n, v in riders.most_common()},
         "surges": [{k: v for k, v in g.items() if k != "recommendation"} for g in grouped],
         "recommendations": [g["recommendation"] for g in grouped],
+        "fleet_size": FLEET_SIZE,
+        "fleet": [
+            {"date": d["date"], "weekday": d["weekday"], "peak_vans": d["peak_vans"], "peak_hour": d["peak_hour"],
+             "hours_short_of_vans": len(d["short_hours"])}
+            for d in fleet_week()
+        ],
     }
 
 
@@ -134,6 +142,9 @@ def template(facts: dict) -> str:
         lines.append(f"{i}. {u['location_name']}, {u['weekday']} {u['date']}: {u['total_riders']:,} riders "
                      f"forecast, {u['change_vs_last_week_pct']:+.1f}% vs same day last week ({hol}).")
     mix = ", ".join(f"{k} {v}%" for k, v in list(facts["today_mix_pct"].items())[:5])
+    lines += ["", f"Fleet ({facts['fleet_size']} vans)"]
+    lines += [f"- {d['weekday']}: peak {d['peak_vans']} vans at {d['peak_hour']}, "
+              f"{d['hours_short_of_vans']} hours short." for d in facts["fleet"]]
     lines += ["", f"Today's visitor mix ({facts['today_total_riders']:,} riders, all locations): {mix}.",
               "", "Recommended actions"]
     lines += [f"- {r}" for r in facts["recommendations"]] or ["- No nationality surges in the next 7 days."]

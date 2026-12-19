@@ -8,7 +8,7 @@ const mono = Overpass_Mono({ subsets: ["latin"], variable: "--font-mono", displa
 
 export const metadata: Metadata = {
   title: "TransitPulse",
-  description: "How busy each station will be this week, and who is coming. All data is synthetic.",
+  description: "Airport shuttle demand, vans and drivers for the week. All data is synthetic.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

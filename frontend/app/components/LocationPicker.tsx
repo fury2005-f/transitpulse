@@ -5,7 +5,7 @@ import { LOCATIONS, LocationId } from "../lib";
 // The four locations drawn as stops on one route line.
 export default function LocationPicker({ location, onSelect }: { location: LocationId; onSelect: (id: LocationId) => void }) {
   return (
-    <div role="group" aria-label="Location" className="relative mt-8 grid grid-cols-4">
+    <div role="group" aria-label="Pickup point" className="relative mt-8 grid grid-cols-4">
       <span aria-hidden className="route-line absolute left-[12.5%] right-[12.5%] top-[11px] h-1 rounded-full bg-route" />
       {LOCATIONS.map((l) => {
         const on = l.id === location;

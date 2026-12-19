@@ -8,12 +8,12 @@ import { renderText } from "../components/BriefingSection";
 type Message = { id: number; question: string; reply?: ChatReply; error?: string };
 
 const SUGGESTIONS = [
-  "What should we prepare for Christmas Day?",
-  "Which location needs extra staff on Friday?",
-  "Which day last month was busiest at Old Town?",
-  "Will we need extra Mandarin signage this weekend?",
-  "How did last Saturday compare with the week before?",
-  "Do we need German translators tomorrow?",
+  "How many vans do we need on Christmas Day?",
+  "When are we short of vans this week?",
+  "Which pickup point needs extra staff on Friday?",
+  "Which day last month was busiest at T2 Arrivals?",
+  "Will we need Mandarin meet-and-greet this weekend?",
+  "How many drivers do we need tomorrow night?",
 ];
 
 export default function ChatPage() {
