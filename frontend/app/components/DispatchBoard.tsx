@@ -45,13 +45,15 @@ export default function DispatchBoard({ data, day, onDay }: { data: Fleet; day: 
   const busiest = `${worst.weekday} at ${clock(Number(worst.peak_hour.slice(0, 2)))}`;
 
   return (
-    <section id="board" className="scroll-mt-16 pb-12 pt-8 lg:pt-12" aria-labelledby="board-title">
+    <>
+    <section id="board" className="bg-ink pb-10 pt-8 text-white selection:bg-white selection:text-ink lg:pb-14 lg:pt-12" aria-labelledby="board-title">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-stretch lg:gap-12">
         <div className="flex flex-col justify-center">
           <h1 id="board-title" className="text-balance font-display text-5xl font-bold leading-[1.02] xl:text-6xl">
             {short.length ? `You need more vans on ${listDays(short.map((d) => d.weekday))}` : "You have enough vans all week"}
           </h1>
-          <p className="mt-5 text-lg text-ink-2" aria-live="polite">
+          <p className="mt-5 text-lg text-white/80" aria-live="polite">
             {short.length
               ? `The busiest time is ${busiest}, when you are ${worst.peak_vans - fleet} vans short.`
               : `Even at the busiest time, ${busiest}, you have ${fleet - worst.peak_vans} vans spare.`}
@@ -59,17 +61,20 @@ export default function DispatchBoard({ data, day, onDay }: { data: Fleet; day: 
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <label htmlFor="fleet" className="text-lg font-semibold">Vans you have</label>
-            <div className="flex items-center rounded-lg border-2 border-ink bg-surface">
+            <div className="flex items-center rounded-lg border-2 border-white bg-surface text-ink">
               <button type="button" aria-label="Remove 5 vans" onClick={() => setFleet(clamp(fleet - 5))} className="p-4 outline-none hover:bg-sunken focus-visible:ring-2 focus-visible:ring-accent"><Minus size={20} /></button>
               <input id="fleet" type="number" value={fleet} onChange={(e) => setFleet(clamp(e.target.valueAsNumber))} className="w-20 bg-transparent text-center font-display text-4xl font-bold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-accent" />
               <button type="button" aria-label="Add 5 vans" onClick={() => setFleet(clamp(fleet + 5))} className="p-4 outline-none hover:bg-sunken focus-visible:ring-2 focus-visible:ring-accent"><Plus size={20} /></button>
             </div>
           </div>
-          <p className="mt-3 text-sm text-muted">Try another number and watch the red disappear.</p>
-          <p className="mt-6 text-sm text-ink-2">A week planner for an airport shuttle service in Bangalore, using sample data.</p>
+          <a href="#days" className="mt-6 w-fit rounded-lg bg-white px-5 py-3 font-semibold text-ink outline-none hover:bg-sunken focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-ink">
+            {short.length ? "See which days are short" : "See the week day by day"}
+          </a>
+          <p className="mt-3 text-sm text-white/70">Try another number and watch the red disappear.</p>
+          <p className="mt-6 text-sm text-white/70">A week planner for an airport shuttle service in Bangalore, using sample data.</p>
         </div>
 
-        <figure className="flex flex-col rounded-2xl glass p-5 sm:p-7">
+        <figure className="flex flex-col rounded-2xl glass p-5 text-ink sm:p-7">
           <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="font-display text-2xl font-semibold">Vans needed this week</span>
             <span className="text-sm text-ink-2">Red means you do not have enough</span>
@@ -106,8 +111,11 @@ export default function DispatchBoard({ data, day, onDay }: { data: Fleet; day: 
           </div>
         </figure>
       </div>
+      </div>
+    </section>
 
-      <h2 id="days" className="mt-14 scroll-mt-20 font-display text-3xl font-bold">Day by day</h2>
+    <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10 pb-12" aria-labelledby="days">
+      <h2 id="days" className="mt-12 scroll-mt-20 font-display text-3xl font-bold">Day by day</h2>
       <ul className="mt-4 overflow-hidden rounded-md border border-line bg-surface">
         {data.days.map((d, i) => {
           const missing = d.peak_vans - fleet;
@@ -163,5 +171,6 @@ export default function DispatchBoard({ data, day, onDay }: { data: Fleet; day: 
         </button>
       </div>
     </section>
+    </>
   );
 }

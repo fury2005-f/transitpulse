@@ -57,14 +57,14 @@ export default function ChatPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-50 border-b border-line bg-page/90 backdrop-blur-md">
+      <header className="sticky top-0 z-50 bg-ink text-white">
         <div className="mx-auto flex max-w-4xl items-center gap-4 px-4 py-3 sm:px-6">
-          <a href="/" className="flex items-center gap-2 rounded text-sm text-ink-2 outline-none transition-colors hover:text-ink focus-visible:ring-2 focus-visible:ring-accent">
+          <a href="/" className="flex items-center gap-2 rounded text-sm text-white/80 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-white">
             <ArrowLeft size={16} />
             <span className="hidden sm:inline">Dashboard</span>
           </a>
           <div className="flex items-center gap-2.5">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-xs font-bold text-accent-ink">TP</span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-white text-xs font-bold text-ink">TP</span>
             <span className="text-base font-semibold tracking-tight">TransitPulse AI</span>
           </div>
         </div>
