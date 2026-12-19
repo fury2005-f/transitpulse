@@ -1,5 +1,6 @@
 "use client";
 
+import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import BriefingSection from "./components/BriefingSection";
 import DispatchBoard from "./components/DispatchBoard";
@@ -52,13 +53,11 @@ export default function Page() {
       <main>
         {dataError ? (
           <div className="px-5 sm:px-8 lg:px-12"><ApiProblem message={dataError} /></div>
-        ) : !fleet || !forecasts || !actuals || !forecast || !selectedDay ? (
-          <div className="bg-ink py-16" aria-label="Loading this week's forecast">
-            <div className="px-5 sm:px-8 lg:px-12">
-              <div className="h-12 w-3/4 animate-pulse rounded bg-white/10 motion-reduce:animate-none" />
-              <div className="mt-4 h-5 w-1/2 animate-pulse rounded bg-white/10 motion-reduce:animate-none" />
-              <div className="mt-8 h-64 animate-pulse rounded-2xl bg-white/10 motion-reduce:animate-none" />
-            </div>
+        ) : !fleet || !selectedDay ? (
+          <div role="status" className="flex min-h-screen flex-col items-start bg-ink px-5 py-12 text-white sm:px-8 lg:px-12">
+            <LoaderCircle size={48} aria-hidden className="animate-spin motion-reduce:animate-none" />
+            <p className="mt-6 font-display text-4xl font-bold">Counting this week&apos;s vans&hellip;</p>
+            <p className="mt-3 text-lg text-white/80">The first visit can take a few seconds.</p>
           </div>
         ) : (
           <>
@@ -71,11 +70,17 @@ export default function Page() {
 
             <details className="group section-divide py-5">
               <summary className="cursor-pointer font-display text-2xl font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent"><span aria-hidden className="inline-block w-6 group-open:hidden">+</span><span aria-hidden className="hidden w-6 group-open:inline-block">&minus;</span>Where the passengers are, and who they are</summary>
-              <LocationPicker location={location} onSelect={setLocation} />
-              <div className="grid gap-x-12 lg:grid-cols-2 [&>*]:min-w-0">
-                <WhoIsComing forecast={forecast} day={selectedDay} />
-                <ForecastChart forecast={forecast} actuals={actuals[location]} />
-              </div>
+              {forecast && actuals ? (
+                <>
+                  <LocationPicker location={location} onSelect={setLocation} />
+                  <div className="grid gap-x-12 lg:grid-cols-2 [&>*]:min-w-0">
+                    <WhoIsComing forecast={forecast} day={selectedDay} />
+                    <ForecastChart forecast={forecast} actuals={actuals[location]} />
+                  </div>
+                </>
+              ) : (
+                <p role="status" className="py-6 text-ink-2">Loading&hellip;</p>
+              )}
             </details>
             </div>
           </>
