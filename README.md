@@ -20,4 +20,3 @@ cd frontend  && npm run dev        # http://localhost:3001
 cd backend   && .venv\Scripts\python -m pytest
 ```
 
-Interview notes: `docs/interview-prep.md`.
