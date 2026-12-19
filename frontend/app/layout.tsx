@@ -7,7 +7,7 @@ const serif = Literata({ subsets: ["latin"], variable: "--font-serif", display: 
 const mono = Overpass_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "TransitPulse",
+  title: "TransitPulse Shuttles",
   description: "Airport shuttle demand, vans and drivers for the week. All data is synthetic.",
 };
 

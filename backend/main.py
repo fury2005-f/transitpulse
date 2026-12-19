@@ -117,7 +117,7 @@ def get_briefing():
 
 
 EXPLORABLE_TABLES = {
-    "ridership": {"label": "Ridership", "desc": "Hourly rider counts by location and nationality", "limit": 200},
+    "ridership": {"label": "Ridership", "desc": "Hourly passenger counts by pickup point and nationality", "limit": 200},
     "weather": {"label": "Weather", "desc": "Hourly temperature and rainfall", "limit": 200},
     "holidays": {"label": "Holidays", "desc": "Public holidays by country", "limit": 500},
     "nationality_profiles": {"label": "Nationality Profiles", "desc": "Visitor nationality profiles and service preferences", "limit": 50},

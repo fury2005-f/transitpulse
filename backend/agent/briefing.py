@@ -41,6 +41,7 @@ Rules:
 - Use only numbers that appear in the FACTS, copied exactly (thousands separators are fine).
   Round nothing, and add no other numbers, estimates or percentages.
 - Do not use markdown bold or tables.
+- Say passengers, not riders.
 
 FACTS:
 """
@@ -79,7 +80,7 @@ def group_surges(surge_list: list[dict]) -> list[dict]:
         services = services or profiles().loc[nats[0], "preferred_services"]
         ratio = f"{low}x" if low == high else f"{low}-{high}x"
         who = f"{region} visitors" + (f" ({', '.join(countries)})" if len(nats) > 1 else "")
-        where = ("all locations" if len(locations) == len(LOCATIONS)
+        where = ("all pickup points" if len(locations) == len(LOCATIONS)
                  else " and ".join([", ".join(locations[:-1]), locations[-1]]) if len(locations) > 1
                  else locations[0])
         out.append({
@@ -87,7 +88,7 @@ def group_surges(surge_list: list[dict]) -> list[dict]:
             "locations": locations, "ratio_min": low, "ratio_max": high,
             "expected_riders": expected, "extra_riders": extra, "holiday": holiday, "services": services,
             "recommendation": (f"{members[0]['weekday']} {day}, {where}: {who} {ratio} normal, "
-                               f"about {expected:,} riders ({holiday}). Recommend: {services}."),
+                               f"about {expected:,} passengers ({holiday}). Recommend: {services}."),
         })
     return sorted(out, key=lambda g: (g["date"], -g["extra_riders"]))
 
@@ -139,13 +140,13 @@ def template(facts: dict) -> str:
              "Top 3 unusual"]
     for i, u in enumerate(facts["unusual"], 1):
         hol = ", ".join(dict.fromkeys(u["holidays_today"].values())) or "no public holiday"
-        lines.append(f"{i}. {u['location_name']}, {u['weekday']} {u['date']}: {u['total_riders']:,} riders "
+        lines.append(f"{i}. {u['location_name']}, {u['weekday']} {u['date']}: {u['total_riders']:,} passengers "
                      f"forecast, {u['change_vs_last_week_pct']:+.1f}% vs same day last week ({hol}).")
     mix = ", ".join(f"{k} {v}%" for k, v in list(facts["today_mix_pct"].items())[:5])
     lines += ["", f"Fleet ({facts['fleet_size']} vans)"]
     lines += [f"- {d['weekday']}: peak {d['peak_vans']} vans at {d['peak_hour']}, "
-              f"{d['hours_short_of_vans']} hours short." for d in facts["fleet"]]
-    lines += ["", f"Today's visitor mix ({facts['today_total_riders']:,} riders, all locations): {mix}.",
+              f"{d['hours_short_of_vans']} {'hour' if d['hours_short_of_vans'] == 1 else 'hours'} short." for d in facts["fleet"]]
+    lines += ["", f"Today's visitor mix ({facts['today_total_riders']:,} passengers, all pickup points): {mix}.",
               "", "Recommended actions"]
     lines += [f"- {r}" for r in facts["recommendations"]] or ["- No nationality surges in the next 7 days."]
     return "\n".join(lines)

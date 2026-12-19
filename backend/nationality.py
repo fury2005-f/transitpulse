@@ -87,7 +87,7 @@ def surges(start: date, days: int) -> list[dict]:
                     "expected_riders": int(round(expected)), "usual_riders": int(round(usual)),
                     "ratio": round(expected / usual, 1),
                     "recommendation": (
-                        f"{loc_name}, {day:%A %d %b}: expect about {int(round(expected))} {p['name']} riders "
+                        f"{loc_name}, {day:%A %d %b}: expect about {int(round(expected))} {p['name']} passengers "
                         f"({expected / usual:.1f}x a normal day, {holiday}). "
                         f"Recommend: {p['preferred_services']}."
                     ),

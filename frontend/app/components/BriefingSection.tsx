@@ -42,7 +42,7 @@ function TodayMix({ mix, total }: { mix: Record<string, number>; total: number }
   const top = MIX_KEYS.filter((k) => folded[k] >= 1).sort((a, b) => folded[b] - folded[a]).slice(0, 5);
   return (
     <div className="mt-8 max-w-2xl">
-      <p className="text-sm font-medium text-ink-2">About {fmt(Math.round(total / 100) * 100)} people expected today</p>
+      <p className="text-sm font-medium text-ink-2">About {fmt(Math.round(total / 100) * 100)} passengers expected today</p>
       <div
         className="mt-3 flex h-3.5 gap-0.5 overflow-hidden rounded-full"
         role="img"

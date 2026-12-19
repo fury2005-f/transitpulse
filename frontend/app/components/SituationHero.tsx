@@ -58,8 +58,8 @@ export default function SituationHero({ forecasts, surges, surgesError }: {
           key: `${f.location}-${d.date}`,
           date: d.date,
           icon: "over" as const,
-          headline: `${f.location_name} will be over its limit on ${noYear(d.date)}`,
-          detail: `About ${about(d.total_riders)} people are expected. The daily limit is ${fmt(f.daily_capacity)}.`,
+          headline: `${f.location_name} will be over pickup capacity on ${noYear(d.date)}`,
+          detail: `About ${about(d.total_riders)} passengers are expected. Pickup capacity is ${fmt(f.daily_capacity)}.`,
         })),
     ),
     ...[...(surges ?? [])]
@@ -102,7 +102,7 @@ export default function SituationHero({ forecasts, surges, surgesError }: {
               <li key={item.key} className={`flex gap-4 rounded-xl glass p-4 transition-colors duration-150 ${item.icon === "over" ? "hover:border-critical/30" : "hover:border-accent/30"}`}>
                 <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${item.icon === "over" ? "bg-critical-wash" : "bg-sunken"}`}>
                   {item.icon === "over" ? (
-                    <OctagonAlert size={16} className="text-critical" aria-label="Over limit" />
+                    <OctagonAlert size={16} className="text-critical" aria-label="Over capacity" />
                   ) : (
                     <Users size={16} className="text-accent" aria-label="Visitor surge" />
                   )}

@@ -123,7 +123,7 @@ export function mostCommon(values: string[]): string | undefined {
 
 export type Status = "over" | "busy" | "normal" | "quiet";
 export function capacityStatus(pct: number): { status: Status; label: string } {
-  if (pct >= 100) return { status: "over", label: "Over limit" };
+  if (pct >= 100) return { status: "over", label: "Over capacity" };
   if (pct >= 80) return { status: "busy", label: "Busy" };
   if (pct >= 50) return { status: "normal", label: "Normal" };
   return { status: "quiet", label: "Quiet" };

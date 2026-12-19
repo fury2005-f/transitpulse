@@ -27,8 +27,8 @@ export default function ForecastChart({ forecast, actuals }: { forecast: Forecas
     <div className="mt-10">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div className="max-w-prose">
-          <h3 className="text-lg font-semibold">People per day through the week</h3>
-          <p className="mt-1 text-sm text-ink-2">The red dashed line is the daily limit of {fmt(cap)} people.</p>
+          <h3 className="text-lg font-semibold">Passengers per day through the week</h3>
+          <p className="mt-1 text-sm text-ink-2">The red dashed line is the daily pickup capacity of {fmt(cap)} passengers.</p>
         </div>
         <label className="flex cursor-pointer items-center gap-2.5 rounded-xl glass px-3 py-2 text-sm transition-colors duration-150">
           <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} className="h-4 w-4 accent-accent" />
@@ -65,9 +65,9 @@ export default function ForecastChart({ forecast, actuals }: { forecast: Forecas
                   return (
                     <div className="rounded-xl glass px-4 py-3 text-sm shadow-md tabular-nums">
                       <p className="font-semibold">{r.label}</p>
-                      <p className="mt-1">About {fmt(r.forecast)} people expected</p>
+                      <p className="mt-1">About {fmt(r.forecast)} passengers expected</p>
                       {compare && r.actual !== null && <p>{fmt(r.actual)} actually came</p>}
-                      <p className="text-ink-2">{Math.round(r.pct)}% of the daily limit</p>
+                      <p className="text-ink-2">{Math.round(r.pct)}% of pickup capacity</p>
                       {r.holidays.length > 0 && <p className="mt-1 max-w-56 text-ink-2">{r.holidays.join(", ")}</p>}
                     </div>
                   );
@@ -103,8 +103,8 @@ export default function ForecastChart({ forecast, actuals }: { forecast: Forecas
         </p>
       )}
       <TableView
-        caption={`People per day at ${forecast.location_name}`}
-        head={compare ? ["Day", "Forecast", "Actual", "Share of limit", "Holidays"] : ["Day", "Forecast", "Share of limit", "Holidays"]}
+        caption={`Passengers per day at ${forecast.location_name}`}
+        head={compare ? ["Day", "Forecast", "Actual", "Share of capacity", "Holidays"] : ["Day", "Forecast", "Share of capacity", "Holidays"]}
         rows={rows.map((r) => [
           r.label,
           fmt(r.forecast),

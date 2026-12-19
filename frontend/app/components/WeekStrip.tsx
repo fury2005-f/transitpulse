@@ -36,7 +36,7 @@ export default function WeekStrip({ forecast, selected, onSelect }: {
               >
                 <span className="text-sm text-ink-2">{fmtDay(d.date)}</span>
                 <span className="mt-1.5 text-xl font-bold tabular-nums">{fmt(d.total_riders)}</span>
-                <span className="text-xs text-muted">people</span>
+                <span className="text-xs text-muted">passengers</span>
                 <span className={`mt-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${TONE[s.status]}`}>
                   {s.status === "over" && <OctagonAlert size={12} aria-hidden />}
                   {s.status === "busy" && <TriangleAlert size={12} aria-hidden />}
