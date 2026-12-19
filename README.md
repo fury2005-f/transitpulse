@@ -2,6 +2,8 @@
 
 Vans and drivers, hour by hour, for an airport shuttle operator in Bangalore.
 
+**[Live demo](https://transitpulse-ops.vercel.app)**
+
 ⚠ All data is synthetic — this is a method demonstration. Not affiliated with any airport or operator.
 
 ## The question it answers
