@@ -13,7 +13,6 @@
   --line: #d0d7e0;
   --accent: #14213d;
   --accent-ink: #ffffff;
-  --sign: #ffc21a;
   --busy: #8a5300;
   --busy-wash: #fdf0cc;
   --critical: #c8321e;
@@ -31,7 +30,7 @@ body {
 .rise { transform-origin: bottom; animation: rise 700ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 @media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
 
-::selection { background: var(--sign); color: var(--ink); }
+::selection { background: var(--accent); color: var(--accent-ink); }
 
 .glass {
   background: var(--surface);

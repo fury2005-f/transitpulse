@@ -60,19 +60,19 @@ export default function DispatchBoard({ data, day, onDay }: { data: Fleet; day: 
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <label htmlFor="fleet" className="text-lg font-semibold">Vans you have</label>
             <div className="flex items-center rounded-lg border-2 border-ink bg-surface">
-              <button type="button" aria-label="Remove 5 vans" onClick={() => setFleet(clamp(fleet - 5))} className="p-4 outline-none hover:bg-sign focus-visible:ring-2 focus-visible:ring-accent"><Minus size={20} /></button>
+              <button type="button" aria-label="Remove 5 vans" onClick={() => setFleet(clamp(fleet - 5))} className="p-4 outline-none hover:bg-sunken focus-visible:ring-2 focus-visible:ring-accent"><Minus size={20} /></button>
               <input id="fleet" type="number" value={fleet} onChange={(e) => setFleet(clamp(e.target.valueAsNumber))} className="w-20 bg-transparent text-center font-display text-4xl font-bold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-accent" />
-              <button type="button" aria-label="Add 5 vans" onClick={() => setFleet(clamp(fleet + 5))} className="p-4 outline-none hover:bg-sign focus-visible:ring-2 focus-visible:ring-accent"><Plus size={20} /></button>
+              <button type="button" aria-label="Add 5 vans" onClick={() => setFleet(clamp(fleet + 5))} className="p-4 outline-none hover:bg-sunken focus-visible:ring-2 focus-visible:ring-accent"><Plus size={20} /></button>
             </div>
           </div>
           <p className="mt-3 text-sm text-muted">Try another number and watch the red disappear.</p>
           <p className="mt-6 text-sm text-ink-2">A week planner for an airport shuttle service in Bangalore, using sample data.</p>
         </div>
 
-        <figure className="flex flex-col rounded-2xl bg-ink p-5 text-white sm:p-7">
+        <figure className="flex flex-col rounded-2xl glass p-5 sm:p-7">
           <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="font-display text-2xl font-semibold">Vans needed this week</span>
-            <span className="text-sm text-white/75">Red means you do not have enough</span>
+            <span className="text-sm text-ink-2">Red means you do not have enough</span>
           </figcaption>
           <div className="relative mt-4 flex min-h-64 flex-1 items-stretch gap-2 sm:gap-3">
             {data.days.map((d, i) => (
@@ -81,26 +81,26 @@ export default function DispatchBoard({ data, day, onDay }: { data: Fleet; day: 
                 type="button"
                 onClick={() => { setOpen(i); onDay(i); document.getElementById("days")?.scrollIntoView({ block: "nearest" }); }}
                 aria-label={`${d.weekday}: at most ${d.peak_vans} vans needed. Show details.`}
-                className="group flex flex-1 flex-col rounded outline-none focus-visible:ring-2 focus-visible:ring-sign"
+                className="group flex flex-1 flex-col rounded outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <span className="flex flex-1 items-end gap-px" aria-hidden>
                   {d.hours.map((h) => (
                     <span
                       key={h.hour}
-                      className={`rise flex-1 rounded-t-sm transition-colors duration-300 motion-reduce:transition-none ${h.vans > fleet ? "bg-alarm" : "bg-white/45 group-hover:bg-white/70"}`}
+                      className={`rise flex-1 rounded-t-sm transition-colors duration-300 motion-reduce:transition-none ${h.vans > fleet ? "bg-critical" : "bg-bar group-hover:bg-accent"}`}
                       style={{ height: `${(h.vans / scale) * 100}%` }}
                     />
                   ))}
                 </span>
-                <span className={`mt-2 text-center text-sm ${d.peak_vans > fleet ? "font-bold text-sign" : "text-white/75"}`} aria-hidden>
+                <span className={`mt-2 text-center text-sm ${d.peak_vans > fleet ? "font-bold text-critical" : "text-ink-2"}`} aria-hidden>
                   {d.weekday.slice(0, 3)}
                 </span>
               </button>
             ))}
             {/* bottom offset skips the 1.75rem day-label row */}
             <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-7 top-0">
-              <span className="absolute inset-x-0 border-t-2 border-dashed border-sign transition-[bottom] duration-300 motion-reduce:transition-none" style={{ bottom: `${(fleet / scale) * 100}%` }}>
-                <span className="absolute -top-7 left-0 rounded bg-sign px-2 py-0.5 text-sm font-bold text-ink">Your vans: {fleet}</span>
+              <span className="absolute inset-x-0 border-t-2 border-dashed border-ink transition-[bottom] duration-300 motion-reduce:transition-none" style={{ bottom: `${(fleet / scale) * 100}%` }}>
+                <span className="absolute -top-7 left-0 rounded bg-ink px-2 py-0.5 text-sm font-bold text-white">Your vans: {fleet}</span>
               </span>
             </span>
           </div>
@@ -120,7 +120,7 @@ export default function DispatchBoard({ data, day, onDay }: { data: Fleet; day: 
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => { setOpen(isOpen ? null : i); onDay(i); }}
-                className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3.5 text-left outline-none hover:bg-sunken focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent sm:grid-cols-[14rem_12rem_1fr_auto] ${i === day ? "border-l-4 border-l-sign" : "border-l-4 border-l-transparent"}`}
+                className={`grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3.5 text-left outline-none hover:bg-sunken focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent sm:grid-cols-[14rem_12rem_1fr_auto] ${i === day ? "bg-page" : ""}`}
               >
                 <span className="font-semibold">{fmtLongDate(d.date).replace(/ \d{4}$/, "")}</span>
                 <span className={`justify-self-end font-display text-xl font-bold sm:justify-self-start ${missing > 0 ? "text-critical" : "text-ink-2"}`}>
@@ -135,7 +135,7 @@ export default function DispatchBoard({ data, day, onDay }: { data: Fleet; day: 
                   <p className="text-sm">Vans needed through the day. Red means more than you have.</p>
                   <div className="mt-3 flex h-28 items-end gap-0.5" role="img" aria-label={`At most ${d.peak_vans} vans are needed`}>
                     {d.hours.map((h) => (
-                      <span key={h.hour} title={`${h.hour}: ${h.vans} vans`} className={`flex-1 ${h.vans > fleet ? "bg-critical" : "bg-accent"}`} style={{ height: `${(h.vans / top) * 100}%` }} />
+                      <span key={h.hour} title={`${h.hour}: ${h.vans} vans`} className={`flex-1 ${h.vans > fleet ? "bg-critical" : "bg-bar"}`} style={{ height: `${(h.vans / top) * 100}%` }} />
                     ))}
                   </div>
                   <div className="mt-1 flex justify-between text-xs text-muted" aria-hidden>

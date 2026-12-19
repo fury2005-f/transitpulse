@@ -17,9 +17,8 @@ module.exports = {
         "busy-wash": "var(--busy-wash)",
         critical: "var(--critical)",
         "critical-wash": "var(--critical-wash)",
-        sign: "var(--sign)",
-        alarm: "#ff5a45",
-        route: "#ffc21a",
+        bar: "#9aa6bd",
+        route: "#14213d",
       },
       fontFamily: {
         display: ["var(--font-display)", "system-ui", "sans-serif"],
